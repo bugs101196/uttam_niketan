@@ -165,6 +165,50 @@ describe("fee_concessions", () => {
         expect(error.code).toBe("42501");
       }
     }));
+
+  // Caught by automated security review: a direct-RLS-write config table
+  // with no self-attribution check would let any admin credit (or blame)
+  // a different admin for a concession they didn't actually create.
+  it("blocks an admin from attributing a new concession to a different admin", () =>
+    withTx(async (tx) => {
+      const f = await createSchool(tx);
+      const otherAdminId = await createUser(tx, f.schoolId, "admin");
+      const headId = await insertFeeHead(tx, f.schoolId);
+
+      const error = await tx.fails(
+        f.adminId,
+        `insert into public.fee_concessions (school_id, student_id, fee_head_id, kind, value, reason, created_by)
+         values ($1, $2, $3, 'amount', 100, 'x', $4)`,
+        [f.schoolId, f.students1A[0], headId, otherAdminId],
+      );
+      expect(error.code).toBe("42501");
+    }));
+
+  it("lets a different admin deactivate a concession, but nobody can change who created it", () =>
+    withTx(async (tx) => {
+      const f = await createSchool(tx);
+      const otherAdminId = await createUser(tx, f.schoolId, "admin");
+      const headId = await insertFeeHead(tx, f.schoolId);
+      const concessionId = await insertConcession(tx, f, f.students1A[0], headId, "amount", 100);
+
+      // A different admin can still deactivate it -- the multi-admin
+      // collaborative model every other config table in this app already has.
+      await tx.query(otherAdminId, "update public.fee_concessions set is_active = false where id = $1", [concessionId]);
+      const [row] = await tx.query<{ is_active: boolean }>(
+        "system",
+        "select is_active from public.fee_concessions where id = $1",
+        [concessionId],
+      );
+      expect(row.is_active).toBe(false);
+
+      // But created_by itself is a fixed historical attribution.
+      const error = await tx.fails(
+        otherAdminId,
+        "update public.fee_concessions set created_by = $1 where id = $2",
+        [otherAdminId, concessionId],
+      );
+      expect(error.code).toBe("42501");
+    }));
 });
 
 describe("record_refund", () => {
@@ -227,6 +271,42 @@ describe("record_refund", () => {
         const error = await tx.fails(actor, "select * from public.record_refund($1, $2, $3)", [invoiceId, 100, "x"]);
         expect(error.code).toBe("42501");
       }
+    }));
+
+  // Caught by automated security review: before fee_refunds existed, an
+  // invoice's net paid total could never go negative from a reversal alone.
+  // Once a refund can also reduce it, reversing the original payment on top
+  // of an already-recorded refund must be blocked, not left to go negative.
+  it("blocks reversing a payment that would take the invoice's paid total negative after a refund", () =>
+    withTx(async (tx) => {
+      const { f, invoiceId } = await invoiceWithPayment(tx, 1000);
+      const [original] = await tx.query<{ id: string }>(
+        "system",
+        "select id from public.fee_payments where invoice_id = $1 and amount > 0",
+        [invoiceId],
+      );
+      await tx.query(f.adminId, "select * from public.record_refund($1, $2, $3)", [invoiceId, 400, "overpaid"]);
+
+      const error = await tx.fails(f.adminId, "select * from public.reverse_payment($1, $2)", [
+        original.id,
+        "trying to reverse on top of a refund",
+      ]);
+      expect(error.code).toBe("55000");
+
+      // A reversal that stays non-negative (no prior refund) still works as before.
+      const clean = await invoiceWithPayment(tx, 1000);
+      const [cleanOriginal] = await tx.query<{ id: string }>(
+        "system",
+        "select id from public.fee_payments where invoice_id = $1 and amount > 0",
+        [clean.invoiceId],
+      );
+      await tx.query(clean.f.adminId, "select * from public.reverse_payment($1, $2)", [cleanOriginal.id, "mistake"]);
+      const [cleanInvoice] = await tx.query<{ status: string }>(
+        "system",
+        "select status from public.student_invoices where id = $1",
+        [clean.invoiceId],
+      );
+      expect(cleanInvoice.status).toBe("unpaid");
     }));
 
   it("lets a guardian see the refund through fee_payments/fee_refunds for their own child, nobody else's", () =>

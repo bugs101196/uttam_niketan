@@ -24,6 +24,10 @@ const knownMessages: { match: RegExp; message: string }[] = [
     match: /refund cannot exceed the amount actually paid/i,
     message: "A refund cannot be more than the amount actually paid on this invoice.",
   },
+  {
+    match: /paid total negative/i,
+    message: "This payment can't be reversed because a refund has already been recorded against this invoice.",
+  },
 ];
 
 export function describeFeesError(error: DbErrorLike): string {
