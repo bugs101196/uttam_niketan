@@ -474,9 +474,9 @@ Everything in the existing audit's security assessment (§6 of `ERP_TECHNICAL_AU
 3. **Server-side gateway verification is mandatory** — a client claiming "payment succeeded" is never sufficient (§9.3).
 4. **Audit trail for every financial write and every attendance correction** — reuse `audit_logs`, already append-only and trigger-protected.
 5. **Never expose `SUPABASE_SERVICE_ROLE_KEY`** — all admin-client use stays in `lib/supabase/admin.ts`, `requireAdmin()`-gated, server-only (`import "server-only"` already enforced throughout the codebase).
-6. **A parent's access is always mediated through an explicit admin-managed link** (`guardian_students`), never inferred from a phone number match against `students.guardian_phone` — closes a real risk (a wrong or stale phone number silently granting portal access to the wrong person).
+6. **A parent's access is always mediated through an explicit admin-managed link** (`guardian_students`), never inferred from a phone number match against the guardian's phone on file — closes a real risk (a wrong or stale phone number silently granting portal access to the wrong person).
 7. **Direct-Data-API attack tests, same as today** — `tests/api/direct-api.test.ts` gets new cases: a teacher querying `fee_payments` directly (must return nothing), a parent querying another family's `guardian_students` row (must return nothing), a parent calling `record_cash_payment` (must be rejected — not an admin/office function).
-8. **Carry over the audit's one open item:** teachers can currently read guardian-phone columns via the raw Data API even though the UI hides them (self-flagged, low severity). Fix it now while building `guardian_students`-adjacent policies, rather than letting it linger — narrow the `students` select policy or move guardian contact fields to a view, scoped so a teacher's `select` grant excludes `guardian_phone`/`guardian_name`.
+8. ~~**Carry over the audit's one open item:** teachers can currently read guardian-phone columns via the raw Data API even though the UI hides them (self-flagged, low severity).~~ **Fixed 2026-12-03**: `guardian_name`/`guardian_phone` were split out of `students` into their own admin/office-only `student_guardian_contacts` table (`20261203000100_student_guardian_contacts.sql`) — a teacher's `select` on either table now returns nothing for those two fields.
 
 ---
 

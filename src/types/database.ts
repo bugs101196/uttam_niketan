@@ -891,6 +891,49 @@ export type Database = {
           },
         ];
       };
+      student_guardian_contacts: {
+        Row: {
+          created_at: string;
+          guardian_name: string | null;
+          guardian_phone: string | null;
+          school_id: string;
+          student_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          guardian_name?: string | null;
+          guardian_phone?: string | null;
+          school_id: string;
+          student_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          guardian_name?: string | null;
+          guardian_phone?: string | null;
+          school_id?: string;
+          student_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_guardian_contacts_student_id_school_id_fkey";
+            columns: ["student_id", "school_id"];
+            isOneToOne: true;
+            referencedRelation: "students";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "student_guardian_contacts_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       student_invoices: {
         Row: {
           academic_year_id: string;
@@ -953,9 +996,7 @@ export type Database = {
           created_at: string;
           enrollment_status: Database["public"]["Enums"]["enrollment_status"];
           full_name: string;
-          guardian_name: string | null;
           guardian_notifications_consent: boolean;
-          guardian_phone: string | null;
           id: string;
           preferred_language: Database["public"]["Enums"]["app_language"];
           roll_no: number | null;
@@ -970,9 +1011,7 @@ export type Database = {
           created_at?: string;
           enrollment_status?: Database["public"]["Enums"]["enrollment_status"];
           full_name: string;
-          guardian_name?: string | null;
           guardian_notifications_consent?: boolean;
-          guardian_phone?: string | null;
           id?: string;
           preferred_language?: Database["public"]["Enums"]["app_language"];
           roll_no?: number | null;
@@ -986,9 +1025,7 @@ export type Database = {
           created_at?: string;
           enrollment_status?: Database["public"]["Enums"]["enrollment_status"];
           full_name?: string;
-          guardian_name?: string | null;
           guardian_notifications_consent?: boolean;
-          guardian_phone?: string | null;
           id?: string;
           preferred_language?: Database["public"]["Enums"]["app_language"];
           roll_no?: number | null;

@@ -74,14 +74,24 @@ async function prepare(
   return { input: parsed.data, classId: section.class_id, schoolId: staff.schoolId };
 }
 
+/**
+ * guardian_name/guardian_phone live in their own admin-only
+ * `student_guardian_contacts` table (see 20261203000100_student_guardian_contacts.sql),
+ * not on `students` -- split them out of the one form submission.
+ */
+function splitInput({ guardian_name, guardian_phone, ...studentFields }: StudentInput) {
+  return { studentFields, guardianFields: { guardian_name, guardian_phone } };
+}
+
 export async function createStudent(prev: StudentFormState, formData: FormData): Promise<StudentFormState> {
   const prepared = await prepare(formData, prev);
   if ("error" in prepared) return prepared.error;
+  const { studentFields, guardianFields } = splitInput(prepared.input);
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("students")
-    .insert({ ...prepared.input, school_id: prepared.schoolId, class_id: prepared.classId })
+    .insert({ ...studentFields, school_id: prepared.schoolId, class_id: prepared.classId })
     .select("id")
     .single();
 
@@ -90,8 +100,16 @@ export async function createStudent(prev: StudentFormState, formData: FormData):
     return { ...describeDbError(error), values: submitted(formData), attempt: (prev.attempt ?? 0) + 1 };
   }
 
+  const { error: contactError } = await supabase
+    .from("student_guardian_contacts")
+    .insert({ ...guardianFields, student_id: data.id, school_id: prepared.schoolId });
+  if (contactError) {
+    console.error("createStudent guardian contact failed", { code: contactError.code, message: contactError.message });
+  }
   revalidatePath("/students");
-  redirect(`/students/${data.id}?saved=created`);
+  // The student row above is already committed, so a contact failure can't be retried as one
+  // form submission -- redirect to the (now-existing) edit page and say so plainly instead.
+  redirect(`/students/${data.id}?saved=${contactError ? "created-contact-error" : "created"}`);
 }
 
 export async function updateStudent(
@@ -101,11 +119,12 @@ export async function updateStudent(
 ): Promise<StudentFormState> {
   const prepared = await prepare(formData, prev);
   if ("error" in prepared) return prepared.error;
+  const { studentFields, guardianFields } = splitInput(prepared.input);
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("students")
-    .update({ ...prepared.input, class_id: prepared.classId })
+    .update({ ...studentFields, class_id: prepared.classId })
     .eq("id", studentId)
     .eq("school_id", prepared.schoolId)
     .select("id");
@@ -114,6 +133,14 @@ export async function updateStudent(
     if (error) console.error("updateStudent failed", { code: error.code, message: error.message });
     const described = error ? describeDbError(error) : { message: "That student could not be found." };
     return { ...described, values: submitted(formData), attempt: (prev.attempt ?? 0) + 1 };
+  }
+
+  const { error: contactError } = await supabase
+    .from("student_guardian_contacts")
+    .upsert({ ...guardianFields, student_id: studentId, school_id: prepared.schoolId });
+  if (contactError) {
+    console.error("updateStudent guardian contact failed", { code: contactError.code, message: contactError.message });
+    return { ...describeDbError(contactError), values: submitted(formData), attempt: (prev.attempt ?? 0) + 1 };
   }
 
   revalidatePath("/students");

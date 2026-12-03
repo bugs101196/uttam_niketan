@@ -59,7 +59,7 @@ roster as (
 )
 insert into public.students (
   school_id, admission_no, full_name, class_id, section_id, roll_no,
-  guardian_name, guardian_phone, preferred_language, guardian_notifications_consent
+  preferred_language, guardian_notifications_consent
 )
 select
   '00000000-0000-4000-8000-000000000001',
@@ -68,9 +68,30 @@ select
   class_id,
   section_id,
   n,
-  format('Guardian of %s', name),
-  -- +91 99999 xxxxx is used only for fictional test data.
-  format('+9199999%s%s', lpad(sort_order::text, 3, '0'), lpad(n::text, 2, '0')),
   case when n % 2 = 0 then 'en' else 'hi' end::public.app_language,
   false
 from roster;
+
+-- Guardian contact details live in their own admin/office-only table (see
+-- 20261203000100_student_guardian_contacts.sql) -- joined back here by
+-- admission_no, which is deterministic from the same roster shape above.
+with first_names(n, name) as (
+  values (1, 'Aarav'), (2, 'Diya'), (3, 'Kabir'), (4, 'Ananya'), (5, 'Vihaan')
+),
+roster as (
+  select c.sort_order, f.n, f.name
+  from public.classes c
+  cross join first_names f
+  where c.school_id = '00000000-0000-4000-8000-000000000001'
+)
+insert into public.student_guardian_contacts (student_id, school_id, guardian_name, guardian_phone)
+select
+  st.id,
+  '00000000-0000-4000-8000-000000000001',
+  format('Guardian of %s', r.name),
+  -- +91 99999 xxxxx is used only for fictional test data.
+  format('+9199999%s%s', lpad(r.sort_order::text, 3, '0'), lpad(r.n::text, 2, '0'))
+from roster r
+join public.students st
+  on st.school_id = '00000000-0000-4000-8000-000000000001'
+  and st.admission_no = format('TEST-%s-%s', lpad(r.sort_order::text, 2, '0'), lpad(r.n::text, 2, '0'));

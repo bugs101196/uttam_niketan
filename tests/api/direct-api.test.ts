@@ -79,6 +79,31 @@ describe.skipIf(!url)("direct Data API access", () => {
     expect(data!.length).toBeGreaterThan(0);
   });
 
+  // The known-issues.md #5 / SECURITY_AUDIT.md P2 gap: a teacher's row-scoped
+  // SELECT on `students` used to also return guardian_name/guardian_phone
+  // verbatim, even though no UI page ever rendered them for a teacher. Fixed
+  // by splitting those two columns into their own admin/office-only table
+  // (20261203000100_student_guardian_contacts.sql) -- a teacher now gets no
+  // rows at all querying it directly, regardless of which student it asks for.
+  it("hides guardian contact details from a teacher, even via a direct query", async () => {
+    const { data: ownStudents } = await teacher.from("students").select("id").limit(1);
+    const studentId = ownStudents![0].id;
+
+    const { data: asTeacher, error } = await teacher
+      .from("student_guardian_contacts")
+      .select("guardian_name, guardian_phone")
+      .eq("student_id", studentId);
+    expect(error).toBeNull();
+    expect(asTeacher).toEqual([]);
+
+    // Confirms the row genuinely exists and is only hidden from the teacher, not simply absent.
+    const { data: asAdmin } = await admin
+      .from("student_guardian_contacts")
+      .select("guardian_name, guardian_phone")
+      .eq("student_id", studentId);
+    expect(asAdmin!.length).toBe(1);
+  });
+
   it("ignores a filter that asks for another section", async () => {
     const { data } = await teacher.from("students").select("id").eq("section_id", class2SectionId);
     expect(data).toEqual([]);
