@@ -323,7 +323,11 @@ grant execute on function public.record_refund(uuid, numeric, text) to authentic
 -- an already-recorded refund could take the invoice's net paid total
 -- negative -- a real ledger-integrity gap, found by automated security
 -- review, not something that could happen before this migration.
--- Signature unchanged from 20261120000200_fees.sql.
+-- Based on the latest body (20261128000100_fix_reverse_payment_gateway.sql,
+-- which carries `gateway` for an online-method original), not the original
+-- 20261120000200_fees.sql one -- an earlier version of this replace was
+-- caught by automated security review silently reverting that fix.
+-- Signature unchanged.
 -- ---------------------------------------------------------------------------
 
 create or replace function public.reverse_payment(p_payment_id uuid, p_reason text)
@@ -370,12 +374,16 @@ begin
       using errcode = '55000';
   end if;
 
+  -- gateway must be carried over for an online-method original (the fee_payments
+  -- check constraint requires it) -- see 20261128000100_fix_reverse_payment_gateway.sql,
+  -- which this replace must not silently revert.
   insert into public.fee_payments (
-    school_id, invoice_id, amount, method, received_by, status, reversed_payment_id, recorded_via, note
+    school_id, invoice_id, amount, method, received_by, gateway, status, reversed_payment_id, recorded_via, note
   )
   values (
     v_original.school_id, v_original.invoice_id, -v_original.amount, v_original.method,
     case when v_original.method = 'cash' then (select auth.uid()) else null end,
+    v_original.gateway,
     'reversed', v_original.id, (select auth.uid()), p_reason
   )
   returning * into v_reversal;
