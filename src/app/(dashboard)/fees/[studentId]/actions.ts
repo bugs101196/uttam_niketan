@@ -3,9 +3,23 @@
 import { revalidatePath } from "next/cache";
 import { describeFeesError } from "@/lib/fees";
 import { requireAdmin } from "@/lib/auth/staff";
-import { cashPaymentSchema, createInvoiceSchema, reversePaymentSchema } from "@/lib/validation/fees";
+import { describeDbError } from "@/lib/db-errors";
+import {
+  cashPaymentSchema,
+  concessionSchema,
+  createInvoiceSchema,
+  refundSchema,
+  reversePaymentSchema,
+} from "@/lib/validation/fees";
 import { fieldErrors } from "@/lib/validation/student";
-import { createInvoice, recordCashPayment, reversePayment } from "@/services/fees";
+import {
+  createFeeConcession,
+  createInvoice,
+  recordCashPayment,
+  recordRefund,
+  removeFeeConcession,
+  reversePayment,
+} from "@/services/fees";
 
 export interface FeesActionState {
   message?: string;
@@ -79,4 +93,59 @@ export async function reversePaymentAction(
 
   revalidatePath(`/fees/${studentId}`);
   return { success: "Payment reversed.", attempt: next(prev) };
+}
+
+export async function recordRefundAction(
+  studentId: string,
+  invoiceId: string,
+  prev: FeesActionState,
+  formData: FormData,
+): Promise<FeesActionState> {
+  await requireAdmin();
+  const parsed = refundSchema.safeParse({ amount: formData.get("amount"), reason: formData.get("reason") });
+  if (!parsed.success) {
+    return { message: "Please correct the highlighted fields.", fieldErrors: fieldErrors(parsed.error), attempt: next(prev) };
+  }
+
+  try {
+    await recordRefund(invoiceId, parsed.data.amount, parsed.data.reason);
+  } catch (error) {
+    return { message: describeFeesError(error as { code?: string; message?: string }), attempt: next(prev) };
+  }
+
+  revalidatePath(`/fees/${studentId}`);
+  return { success: "Refund recorded.", attempt: next(prev) };
+}
+
+export async function createConcessionAction(
+  studentId: string,
+  prev: FeesActionState,
+  formData: FormData,
+): Promise<FeesActionState> {
+  const staff = await requireAdmin();
+  const parsed = concessionSchema.safeParse({
+    fee_head_id: formData.get("fee_head_id"),
+    kind: formData.get("kind"),
+    value: formData.get("value"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return { message: "Please correct the highlighted fields.", fieldErrors: fieldErrors(parsed.error), attempt: next(prev) };
+  }
+
+  try {
+    await createFeeConcession(staff.schoolId, studentId, staff.id, parsed.data);
+  } catch (error) {
+    const described = describeDbError(error as { code?: string; message?: string });
+    return { ...described, attempt: next(prev) };
+  }
+
+  revalidatePath(`/fees/${studentId}`);
+  return { success: "Concession added.", attempt: next(prev) };
+}
+
+export async function removeConcessionAction(studentId: string, concessionId: string) {
+  await requireAdmin();
+  await removeFeeConcession(concessionId);
+  revalidatePath(`/fees/${studentId}`);
 }

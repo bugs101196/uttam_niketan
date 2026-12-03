@@ -27,6 +27,16 @@ const uniqueFieldMessages: { match: string; field: string; message: string }[] =
     field: "section_id",
     message: "This teacher is already assigned to that section.",
   },
+  {
+    match: "coaching_batches_unique_name_per_year",
+    field: "name",
+    message: "A batch with this name already exists for this academic year.",
+  },
+  {
+    match: "fee_concessions_one_active_per_student_head",
+    field: "fee_head_id",
+    message: "This student already has an active concession for that fee head. Remove it before adding another.",
+  },
 ];
 
 export function describeDbError(error: DbErrorLike): { message: string; fieldErrors?: FieldErrors } {

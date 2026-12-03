@@ -2,6 +2,7 @@ import "server-only";
 import { todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
+import type { ConcessionInput } from "@/lib/validation/fees";
 
 export type InvoiceStatus = Database["public"]["Enums"]["invoice_status"];
 export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
@@ -18,11 +19,12 @@ export interface InvoiceLineItem {
 
 export interface Payment {
   id: string;
-  amount: number; // positive = payment, negative = reversal
+  amount: number; // positive = payment, negative = reversal or refund
   method: PaymentMethod;
   status: PaymentStatus; // 'completed' = a payment, 'reversed' = a reversal entry -- descriptive only
   note: string | null;
   reversedPaymentId: string | null;
+  refundReason: string | null; // set only for a record_refund() row -- distinguishes it from a plain reversal
   createdAt: string;
 }
 
@@ -69,6 +71,13 @@ async function attachLines(supabase: SupabaseClient, invoices: InvoiceRow[]): Pr
   if (itemsResult.error) throw itemsResult.error;
   if (paymentsResult.error) throw paymentsResult.error;
 
+  const paymentIds = (paymentsResult.data ?? []).map((p) => p.id);
+  const { data: refunds, error: refundsError } = paymentIds.length
+    ? await supabase.from("fee_refunds").select("payment_id, reason").in("payment_id", paymentIds)
+    : { data: [], error: null };
+  if (refundsError) throw refundsError;
+  const refundReasonByPayment = new Map((refunds ?? []).map((r) => [r.payment_id, r.reason]));
+
   return invoices.map((inv) => {
     const items = (itemsResult.data ?? [])
       .filter((it) => it.invoice_id === inv.id)
@@ -82,6 +91,7 @@ async function attachLines(supabase: SupabaseClient, invoices: InvoiceRow[]): Pr
         status: p.status,
         note: p.note,
         reversedPaymentId: p.reversed_payment_id,
+        refundReason: refundReasonByPayment.get(p.id) ?? null,
         createdAt: p.created_at,
       }));
     const balance = inv.total_amount - payments.reduce((sum, p) => sum + p.amount, 0);
@@ -159,6 +169,74 @@ export async function reversePayment(paymentId: string, reason: string) {
   const { data, error } = await supabase.rpc("reverse_payment", { p_payment_id: paymentId, p_reason: reason });
   if (error) throw error;
   return data;
+}
+
+/** Inserts a negative-amount fee_payments row plus its own fee_refunds audit row -- see the 20261203000300 migration. */
+export async function recordRefund(invoiceId: string, amount: number, reason: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("record_refund", { p_invoice_id: invoiceId, p_amount: amount, p_reason: reason });
+  if (error) throw error;
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// Fee concessions -- admin-managed config consumed by create_invoice() at
+// creation time (see the 20261203000300 migration). Direct RLS writes, same
+// risk class as fee_heads/fee_structures, not a security-definer function.
+// ---------------------------------------------------------------------------
+
+export interface FeeConcession {
+  id: string;
+  studentId: string;
+  feeHeadId: string;
+  feeHeadName: string;
+  kind: "amount" | "percentage";
+  value: number;
+  reason: string;
+  createdAt: string;
+}
+
+/** Active concessions for one student. RLS makes this admin-only. */
+export async function listFeeConcessionsForStudent(studentId: string): Promise<FeeConcession[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("fee_concessions")
+    .select("id, student_id, fee_head_id, kind, value, reason, created_at, fee_heads!inner(name)")
+    .eq("student_id", studentId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    studentId: c.student_id,
+    feeHeadId: c.fee_head_id,
+    feeHeadName: c.fee_heads.name,
+    kind: c.kind,
+    value: c.value,
+    reason: c.reason,
+    createdAt: c.created_at,
+  }));
+}
+
+export async function createFeeConcession(schoolId: string, studentId: string, createdBy: string, input: ConcessionInput) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("fee_concessions").insert({
+    school_id: schoolId,
+    student_id: studentId,
+    fee_head_id: input.fee_head_id,
+    kind: input.kind,
+    value: input.value,
+    reason: input.reason,
+    created_by: createdBy,
+  });
+  if (error) throw error;
+}
+
+/** Deactivates rather than deletes, so past invoices' concession_id references stay intact. */
+export async function removeFeeConcession(concessionId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("fee_concessions").update({ is_active: false }).eq("id", concessionId);
+  if (error) throw error;
 }
 
 // ---------------------------------------------------------------------------

@@ -46,8 +46,27 @@ export const feeAmountSchema = z.object({
     .max(10_000_000, "Amount is too large"),
 });
 
+export const concessionSchema = z
+  .object({
+    fee_head_id: z.string().uuid("Choose a fee head"),
+    kind: z.enum(["amount", "percentage"], { message: "Choose amount or percentage" }),
+    value: z.coerce.number({ message: "Enter a value" }).positive("Value must be greater than zero"),
+    reason: z.string().trim().min(3, "Give a short reason for the concession").max(300, "Must be at most 300 characters"),
+  })
+  .refine((v) => v.kind === "amount" || v.value <= 100, { message: "A percentage must be 100 or less", path: ["value"] });
+
+export const refundSchema = z.object({
+  amount: z.coerce
+    .number({ message: "Enter an amount" })
+    .positive("Amount must be greater than zero")
+    .max(10_000_000, "Amount is too large"),
+  reason: z.string().trim().min(3, "Give a short reason for the refund").max(300, "Must be at most 300 characters"),
+});
+
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
 export type CashPaymentInput = z.infer<typeof cashPaymentSchema>;
 export type ReversePaymentInput = z.infer<typeof reversePaymentSchema>;
 export type FeeHeadInput = z.infer<typeof feeHeadSchema>;
 export type FeeAmountInput = z.infer<typeof feeAmountSchema>;
+export type ConcessionInput = z.infer<typeof concessionSchema>;
+export type RefundInput = z.infer<typeof refundSchema>;

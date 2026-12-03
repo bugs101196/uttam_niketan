@@ -510,6 +510,71 @@ export type Database = {
           },
         ];
       };
+      fee_concessions: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          fee_head_id: string;
+          id: string;
+          is_active: boolean;
+          kind: Database["public"]["Enums"]["concession_kind"];
+          reason: string;
+          school_id: string;
+          student_id: string;
+          updated_at: string;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          fee_head_id: string;
+          id?: string;
+          is_active?: boolean;
+          kind: Database["public"]["Enums"]["concession_kind"];
+          reason: string;
+          school_id: string;
+          student_id: string;
+          updated_at?: string;
+          value: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          fee_head_id?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: Database["public"]["Enums"]["concession_kind"];
+          reason?: string;
+          school_id?: string;
+          student_id?: string;
+          updated_at?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fee_concessions_student_id_school_id_fkey";
+            columns: ["student_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "fee_concessions_fee_head_id_school_id_fkey";
+            columns: ["fee_head_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "fee_heads";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "fee_concessions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       fee_heads: {
         Row: {
           created_at: string;
@@ -623,6 +688,52 @@ export type Database = {
             columns: ["school_id"];
             isOneToOne: false;
             referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fee_refunds: {
+        Row: {
+          amount: number;
+          approved_by: string;
+          created_at: string;
+          id: string;
+          payment_id: string;
+          reason: string;
+          school_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          approved_by: string;
+          created_at?: string;
+          id?: string;
+          payment_id: string;
+          reason: string;
+          school_id: string;
+        };
+        Update: {
+          amount?: number;
+          approved_by?: string;
+          created_at?: string;
+          id?: string;
+          payment_id?: string;
+          reason?: string;
+          school_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fee_refunds_payment_id_school_id_fkey";
+            columns: ["payment_id", "school_id"];
+            isOneToOne: true;
+            referencedRelation: "fee_payments";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "fee_refunds_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -909,17 +1020,20 @@ export type Database = {
       invoice_items: {
         Row: {
           amount: number;
+          concession_id: string | null;
           fee_head_id: string;
           invoice_id: string;
         };
         ComputedFields: never;
         Insert: {
           amount: number;
+          concession_id?: string | null;
           fee_head_id: string;
           invoice_id: string;
         };
         Update: {
           amount?: number;
+          concession_id?: string | null;
           fee_head_id?: string;
           invoice_id?: string;
         };
@@ -936,6 +1050,13 @@ export type Database = {
             columns: ["invoice_id"];
             isOneToOne: false;
             referencedRelation: "student_invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "invoice_items_concession_id_fkey";
+            columns: ["concession_id"];
+            isOneToOne: false;
+            referencedRelation: "fee_concessions";
             referencedColumns: ["id"];
           },
         ];
@@ -1546,6 +1667,24 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_refund: {
+        Args: { p_amount: number; p_invoice_id: string; p_reason: string };
+        Returns: {
+          amount: number;
+          approved_by: string;
+          created_at: string;
+          id: string;
+          payment_id: string;
+          reason: string;
+          school_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "fee_refunds";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       reverse_payment: {
         Args: { p_payment_id: string; p_reason: string };
         Returns: {
@@ -1645,6 +1784,7 @@ export type Database = {
       app_role: "admin" | "teacher" | "office";
       attendance_session_status: "draft" | "submitted" | "locked";
       attendance_status: "present" | "absent" | "late" | "excused";
+      concession_kind: "amount" | "percentage";
       enrollment_status: "active" | "inactive" | "transferred";
       invoice_status: "unpaid" | "partial" | "paid" | "waived";
       notification_status: "queued" | "processing" | "sent" | "delivered" | "read" | "failed" | "cancelled" | "skipped";
@@ -1761,6 +1901,7 @@ export const Constants = {
       app_role: ["admin", "teacher", "office"],
       attendance_session_status: ["draft", "submitted", "locked"],
       attendance_status: ["present", "absent", "late", "excused"],
+      concession_kind: ["amount", "percentage"],
       enrollment_status: ["active", "inactive", "transferred"],
       invoice_status: ["unpaid", "partial", "paid", "waived"],
       notification_status: ["queued", "processing", "sent", "delivered", "read", "failed", "cancelled", "skipped"],
