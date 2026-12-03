@@ -20,6 +20,14 @@ const knownMessages: { match: RegExp; message: string }[] = [
   { match: /only a completed payment can be reversed/i, message: "Only a completed payment can be reversed." },
   { match: /reversal entry cannot itself be reversed/i, message: "A reversal cannot itself be reversed." },
   { match: /already been reversed/i, message: "This payment has already been reversed." },
+  {
+    match: /refund cannot exceed the amount actually paid/i,
+    message: "A refund cannot be more than the amount actually paid on this invoice.",
+  },
+  {
+    match: /paid total negative/i,
+    message: "This payment can't be reversed because a refund has already been recorded against this invoice.",
+  },
 ];
 
 export function describeFeesError(error: DbErrorLike): string {

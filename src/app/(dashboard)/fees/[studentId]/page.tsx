@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert } from "@/components/ui/form";
+import { Alert, Button } from "@/components/ui/form";
 import { requireAdmin } from "@/lib/auth/staff";
 import { formatDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { getStudent } from "@/services/students";
-import { listInvoicesForStudent } from "@/services/fees";
-import { createInvoiceAction, recordCashPaymentAction, reversePaymentAction } from "./actions";
-import { CreateInvoiceForm, RecordPaymentForm, ReversePaymentForm } from "./forms";
+import { listFeeConcessionsForStudent, listFeeHeads, listInvoicesForStudent } from "@/services/fees";
+import {
+  createConcessionAction,
+  createInvoiceAction,
+  recordCashPaymentAction,
+  recordRefundAction,
+  removeConcessionAction,
+  reversePaymentAction,
+} from "./actions";
+import { ConcessionForm, CreateInvoiceForm, RecordPaymentForm, RefundForm, ReversePaymentForm } from "./forms";
 
 export const metadata: Metadata = { title: "Fees" };
 
@@ -27,7 +34,11 @@ export default async function StudentFeesPage({ params }: { params: Promise<{ st
   const student = await getStudent(studentId);
   if (!student) notFound();
 
-  const invoices = await listInvoicesForStudent(studentId);
+  const [invoices, concessions, feeHeads] = await Promise.all([
+    listInvoicesForStudent(studentId),
+    listFeeConcessionsForStudent(studentId),
+    listFeeHeads(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -40,6 +51,37 @@ export default async function StudentFeesPage({ params }: { params: Promise<{ st
           {student.sections.classes.name} – {student.sections.name} · {student.admission_no}
         </p>
       </div>
+
+      <section aria-labelledby="concessions" className="rounded-xl border border-border bg-surface p-5">
+        <h2 id="concessions" className="text-lg font-bold">
+          Fee concessions
+        </h2>
+        <p className="mt-1 text-muted">
+          Applies to invoices created from now on -- never rewrites one already issued.
+        </p>
+        {concessions.length === 0 ? (
+          <p className="mt-3 text-muted">No active concessions.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border">
+            {concessions.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span>
+                  {c.feeHeadName} · {c.kind === "percentage" ? `${c.value}%` : formatMoney(c.value)} off
+                  <span className="text-muted"> · {c.reason}</span>
+                </span>
+                <form action={removeConcessionAction.bind(null, studentId, c.id)}>
+                  <Button type="submit" variant="danger">
+                    Remove
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4">
+          <ConcessionForm action={createConcessionAction.bind(null, studentId)} feeHeads={feeHeads} />
+        </div>
+      </section>
 
       <section aria-labelledby="create-invoice" className="rounded-xl border border-border bg-surface p-5">
         <h2 id="create-invoice" className="mb-4 text-lg font-bold">
@@ -104,7 +146,7 @@ export default async function StudentFeesPage({ params }: { params: Promise<{ st
                               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                                 <span className={payment.amount < 0 ? "text-red-700" : ""}>
                                   {formatMoney(payment.amount)} · {payment.method}
-                                  {payment.status === "reversed" ? " · reversal" : ""}
+                                  {payment.refundReason ? " · refund" : payment.status === "reversed" ? " · reversal" : ""}
                                 </span>
                                 <span className="text-muted">{formatDate(payment.createdAt)}</span>
                               </div>
@@ -123,9 +165,22 @@ export default async function StudentFeesPage({ params }: { params: Promise<{ st
 
                   {invoice.status !== "waived" && invoice.status !== "paid" ? (
                     <div className="mt-4">
-                      <RecordPaymentForm action={recordCashPaymentAction.bind(null, studentId, invoice.id)} />
+                      <RecordPaymentForm
+                        action={recordCashPaymentAction.bind(null, studentId, invoice.id)}
+                        balance={invoice.balance}
+                      />
                     </div>
                   ) : null}
+
+                  {(() => {
+                    const paidSoFar = invoice.totalAmount - invoice.balance;
+                    return paidSoFar > 0 ? (
+                      <div className="mt-4">
+                        <h3 className="mb-2 text-sm font-semibold">Refund</h3>
+                        <RefundForm action={recordRefundAction.bind(null, studentId, invoice.id)} maxAmount={paidSoFar} />
+                      </div>
+                    ) : null;
+                  })()}
                 </li>
               );
             })}

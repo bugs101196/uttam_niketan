@@ -60,3 +60,14 @@ export async function requireAdmin(): Promise<Staff> {
   if (staff.role !== "admin") notFound();
   return staff;
 }
+
+/**
+ * Admin or office. First needed by the coaching module, whose batch/enrollment
+ * management is deliberately office_or_admin (not admin-only like every other
+ * config table) -- see 20261203000200_coaching.sql's own header comment.
+ */
+export async function requireOfficeOrAdmin(): Promise<Staff> {
+  const staff = await requireStaff();
+  if (staff.role === "teacher") notFound();
+  return staff;
+}
