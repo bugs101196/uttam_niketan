@@ -37,7 +37,7 @@ Each task lists **Description / Priority / Dependencies / Complexity / Acceptanc
 | Task | Priority | Dependencies | Complexity | Acceptance criteria |
 |---|---|---|---|---|
 | Configure and test an SMS/OTP provider for Supabase phone-auth against a real phone number | P1 | Owner picks a provider (Twilio, MSG91 — already used on another of this user's projects) | Medium (dashboard config + one real end-to-end test) | A real OTP is sent and verified; `/parent/login` works against production, not just local emulation |
-| Close the teacher-readable guardian-phone/name column gap (column-level policy or view) | P2 | None | Medium | `tests/api/direct-api.test.ts` gets a new case: a teacher's direct `select guardian_phone from students` returns null/no rows |
+| ~~Close the teacher-readable guardian-phone/name column gap~~ — **done 2026-12-03** on `test/phase1-3-rls-coverage`: split into `student_guardian_contacts` (admin/office-only table, not a view — RLS can't mask columns, and every app role shares the single `authenticated` Postgres role, so a column-level `GRANT` can't differ by app role either) | P2 | None | Medium | `tests/api/direct-api.test.ts`: a teacher's direct query against `student_guardian_contacts` returns no rows; lint/typecheck clean; not yet run against a real DB (no local Postgres on this Mac) |
 
 ## 5. Student management
 

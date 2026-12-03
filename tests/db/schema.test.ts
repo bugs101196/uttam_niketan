@@ -43,11 +43,17 @@ describe("schema integrity", () => {
   it("rejects badly formatted guardian phone numbers", () =>
     withTx(async (tx) => {
       const f = await createSchool(tx);
+      const [{ id: studentId }] = await tx.query<{ id: string }>("system", `${insertStudent} returning id`, [
+        f.schoolId,
+        "UN-2",
+        f.class1Id,
+        f.section1A,
+      ]);
       const error = await tx.fails(
         "system",
-        `insert into public.students (school_id, admission_no, full_name, class_id, section_id, guardian_phone)
-         values ($1, 'UN-2', 'Phone Test', $2, $3, '98765 43210')`,
-        [f.schoolId, f.class1Id, f.section1A],
+        `insert into public.student_guardian_contacts (student_id, school_id, guardian_phone)
+         values ($1, $2, '98765 43210')`,
+        [studentId, f.schoolId],
       );
       expect(error.code).toBe("23514");
     }));

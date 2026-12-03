@@ -11,9 +11,13 @@ import { AttendanceHistory } from "./attendance-history";
 
 export const metadata: Metadata = { title: "Student" };
 
-const savedMessages: Record<string, string> = {
-  created: "Student added.",
-  updated: "Changes saved.",
+const savedMessages: Record<string, { tone: "success" | "error"; text: string }> = {
+  created: { tone: "success", text: "Student added." },
+  updated: { tone: "success", text: "Changes saved." },
+  "created-contact-error": {
+    tone: "error",
+    text: "Student added, but the guardian details could not be saved. Please re-enter them below.",
+  },
 };
 
 export default async function StudentPage({
@@ -42,7 +46,7 @@ export default async function StudentPage({
       </div>
       {saved && savedMessages[saved] ? (
         <div className="mb-6">
-          <Alert tone="success">{savedMessages[saved]}</Alert>
+          <Alert tone={savedMessages[saved].tone}>{savedMessages[saved].text}</Alert>
         </div>
       ) : null}
     </>
@@ -91,8 +95,8 @@ export default async function StudentPage({
           full_name: student.full_name,
           section_id: student.section_id,
           roll_no: student.roll_no?.toString() ?? "",
-          guardian_name: student.guardian_name ?? "",
-          guardian_phone: student.guardian_phone ?? "",
+          guardian_name: student.student_guardian_contacts?.guardian_name ?? "",
+          guardian_phone: student.student_guardian_contacts?.guardian_phone ?? "",
           preferred_language: student.preferred_language,
           guardian_notifications_consent: student.guardian_notifications_consent,
           enrollment_status: student.enrollment_status,

@@ -89,7 +89,7 @@ export async function getStudent(id: string) {
   const { data, error } = await supabase
     .from("students")
     .select(
-      "id, admission_no, full_name, section_id, roll_no, guardian_name, guardian_phone, preferred_language, guardian_notifications_consent, enrollment_status, updated_at, sections!inner(name, classes!inner(name))",
+      "id, admission_no, full_name, section_id, roll_no, preferred_language, guardian_notifications_consent, enrollment_status, updated_at, sections!inner(name, classes!inner(name)), student_guardian_contacts(guardian_name, guardian_phone)",
     )
     .eq("id", id)
     .maybeSingle();

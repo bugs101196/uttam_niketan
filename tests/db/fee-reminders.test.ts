@@ -5,24 +5,33 @@ afterAll(closePool);
 
 // Students in 1A: [0] consented with a phone (eligible), [1] phone but no
 // consent, [2] consented but no phone -- same eligibility shape as the
-// absence queue's tests/db/notifications.test.ts.
+// absence queue's tests/db/notifications.test.ts. guardian_phone lives in
+// student_guardian_contacts, not students -- see
+// 20261203000100_student_guardian_contacts.sql.
+async function setGuardianPhone(tx: Tx, f: SchoolFixture, studentId: string, phone: string | null) {
+  await tx.query(
+    "system",
+    `insert into public.student_guardian_contacts (student_id, school_id, guardian_phone)
+     values ($1, $2, $3)
+     on conflict (student_id) do update set guardian_phone = excluded.guardian_phone`,
+    [studentId, f.schoolId, phone],
+  );
+}
+
 async function setupMessaging(tx: Tx, f: SchoolFixture, enabled = true) {
   await tx.query("system", "update public.schools set whatsapp_enabled = $1 where id = $2", [enabled, f.schoolId]);
-  await tx.query(
-    "system",
-    "update public.students set guardian_phone = '+919999900001', guardian_notifications_consent = true where id = $1",
-    [f.students1A[0]],
-  );
-  await tx.query(
-    "system",
-    "update public.students set guardian_phone = '+919999900002', guardian_notifications_consent = false where id = $1",
-    [f.students1A[1]],
-  );
-  await tx.query(
-    "system",
-    "update public.students set guardian_phone = null, guardian_notifications_consent = true where id = $1",
-    [f.students1A[2]],
-  );
+  await setGuardianPhone(tx, f, f.students1A[0], "+919999900001");
+  await tx.query("system", "update public.students set guardian_notifications_consent = true where id = $1", [
+    f.students1A[0],
+  ]);
+  await setGuardianPhone(tx, f, f.students1A[1], "+919999900002");
+  await tx.query("system", "update public.students set guardian_notifications_consent = false where id = $1", [
+    f.students1A[1],
+  ]);
+  await setGuardianPhone(tx, f, f.students1A[2], null);
+  await tx.query("system", "update public.students set guardian_notifications_consent = true where id = $1", [
+    f.students1A[2],
+  ]);
 }
 
 /** Inserts an invoice directly with a due date, bypassing create_invoice so tests can control it. */
@@ -231,9 +240,7 @@ describe("claim_fee_reminder_jobs / complete_fee_reminder_job", () => {
   it("sends to the guardian's current phone number, not a stale one stored at enqueue time", () =>
     withTx(async (tx) => {
       const { f, jobId } = await queuedJob(tx);
-      await tx.query("system", "update public.students set guardian_phone = '+919999900099' where id = $1", [
-        f.students1A[0],
-      ]);
+      await setGuardianPhone(tx, f, f.students1A[0], "+919999900099");
       const claimed = await tx.query<{ id: string; recipient_phone: string }>(
         "service",
         "select * from public.claim_fee_reminder_jobs(10)",

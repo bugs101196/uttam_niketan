@@ -10,8 +10,19 @@ export default async function DashboardPage() {
   const supabase = await createClient();
   const schoolWide = staff.role !== "teacher"; // admin and office both see the whole school
 
-  // RLS scopes every count: admins/office see the school, teachers their sections.
-  const [students, sections, teachers] = await Promise.all([
+  // "Unpaid invoices" matches /reports/fees?view=dues's own default (the
+  // active academic year), so the two numbers never disagree -- needs the
+  // active year's id first, so this one query runs ahead of the Promise.all.
+  const activeYearId =
+    staff.role === "admin"
+      ? ((await supabase.from("academic_years").select("id").eq("is_active", true).maybeSingle()).data?.id ?? null)
+      : null;
+
+  // RLS scopes every count: admins/office see the school, teachers their
+  // sections. student_invoices has no office/teacher read policy at all
+  // (confirmed zero fee visibility), so that count is admin-only, same as
+  // the "Active teachers" card below.
+  const [students, sections, teachers, homework, unpaidInvoices] = await Promise.all([
     supabase.from("students").select("id", { count: "exact", head: true }).eq("enrollment_status", "active"),
     schoolWide
       ? supabase.from("sections").select("id", { count: "exact", head: true })
@@ -23,13 +34,26 @@ export default async function DashboardPage() {
           .eq("role", "teacher")
           .eq("is_active", true)
       : Promise.resolve(null),
+    supabase.from("homework").select("id", { count: "exact", head: true }),
+    activeYearId
+      ? supabase
+          .from("student_invoices")
+          .select("id", { count: "exact", head: true })
+          .eq("academic_year_id", activeYearId)
+          .in("status", ["unpaid", "partial"])
+      : Promise.resolve(null),
   ]);
 
   const stats = [
     { label: "Active students", value: students.count ?? 0, href: "/students" },
     { label: schoolWide ? "Sections" : "My sections", value: sections.count ?? 0 },
     ...(teachers ? [{ label: "Active teachers", value: teachers.count ?? 0, href: "/staff" }] : []),
+    { label: "Homework posted", value: homework.count ?? 0, href: "/homework" },
+    ...(unpaidInvoices ? [{ label: "Unpaid invoices", value: unpaidInvoices.count ?? 0, href: "/reports/fees?view=dues" }] : []),
   ];
+  // Tailwind needs each class written out literally to generate it; stats.length is
+  // always 3 (teacher/office) or 5 (admin) given the role branches above.
+  const gridCols = stats.length >= 5 ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-3";
 
   return (
     <div>
@@ -38,9 +62,15 @@ export default async function DashboardPage() {
 
       <TodayAttendance />
 
-      <ul className="mt-6 grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-surface">
+      {/*
+        Admin now has 5 cards, which can wrap to multiple rows on narrow
+        screens -- divide-x/divide-y add borders by DOM order regardless of
+        visual row/column, which misplaces borders once a grid wraps. A
+        gap-px/bg-border "mosaic" grid divides correctly at any column count.
+      */}
+      <ul className={`mt-6 grid ${gridCols} gap-px overflow-hidden rounded-xl border border-border bg-border`}>
         {stats.map((stat) => (
-          <li key={stat.label} className="p-4 sm:p-5">
+          <li key={stat.label} className="bg-surface p-4 sm:p-5">
             <p className="text-sm text-muted">{stat.label}</p>
             {stat.href ? (
               <Link
