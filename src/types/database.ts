@@ -254,6 +254,262 @@ export type Database = {
           },
         ];
       };
+      coaching_attendance_records: {
+        Row: {
+          batch_id: string;
+          id: string;
+          marked_at: string;
+          marked_by: string;
+          session_id: string;
+          status: Database["public"]["Enums"]["attendance_status"];
+          student_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id: string;
+          id?: string;
+          marked_at?: string;
+          marked_by: string;
+          session_id: string;
+          status: Database["public"]["Enums"]["attendance_status"];
+          student_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          batch_id?: string;
+          id?: string;
+          marked_at?: string;
+          marked_by?: string;
+          session_id?: string;
+          status?: Database["public"]["Enums"]["attendance_status"];
+          student_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coaching_attendance_records_session_id_batch_id_fkey";
+            columns: ["session_id", "batch_id"];
+            isOneToOne: false;
+            referencedRelation: "coaching_attendance_sessions";
+            referencedColumns: ["id", "batch_id"];
+          },
+          {
+            foreignKeyName: "coaching_attendance_records_marked_by_fkey";
+            columns: ["marked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coaching_attendance_records_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      coaching_attendance_sessions: {
+        Row: {
+          attendance_date: string;
+          batch_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attendance_date: string;
+          batch_id: string;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          locked_at?: string | null;
+          school_id: string;
+          status?: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          attendance_date?: string;
+          batch_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          locked_at?: string | null;
+          school_id?: string;
+          status?: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coaching_attendance_sessions_batch_id_school_id_fkey";
+            columns: ["batch_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "coaching_batches";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "coaching_attendance_sessions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coaching_attendance_sessions_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      coaching_batch_teachers: {
+        Row: {
+          academic_year_id: string;
+          batch_id: string;
+          created_at: string;
+          id: string;
+          school_id: string;
+          teacher_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          academic_year_id: string;
+          batch_id: string;
+          created_at?: string;
+          id?: string;
+          school_id: string;
+          teacher_id: string;
+        };
+        Update: {
+          academic_year_id?: string;
+          batch_id?: string;
+          created_at?: string;
+          id?: string;
+          school_id?: string;
+          teacher_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coaching_batch_teachers_teacher_id_school_id_fkey";
+            columns: ["teacher_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "coaching_batch_teachers_batch_id_school_id_academic_year_id_fkey";
+            columns: ["batch_id", "school_id", "academic_year_id"];
+            isOneToOne: false;
+            referencedRelation: "coaching_batches";
+            referencedColumns: ["id", "school_id", "academic_year_id"];
+          },
+        ];
+      };
+      coaching_batches: {
+        Row: {
+          academic_year_id: string;
+          created_at: string;
+          fee_head_id: string | null;
+          id: string;
+          name: string;
+          school_id: string;
+          subject: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          academic_year_id: string;
+          created_at?: string;
+          fee_head_id?: string | null;
+          id?: string;
+          name: string;
+          school_id: string;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          academic_year_id?: string;
+          created_at?: string;
+          fee_head_id?: string | null;
+          id?: string;
+          name?: string;
+          school_id?: string;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coaching_batches_academic_year_id_school_id_fkey";
+            columns: ["academic_year_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "academic_years";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "coaching_batches_fee_head_id_school_id_fkey";
+            columns: ["fee_head_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "fee_heads";
+            referencedColumns: ["id", "school_id"];
+          },
+        ];
+      };
+      coaching_enrollments: {
+        Row: {
+          batch_id: string;
+          enrolled_at: string;
+          id: string;
+          is_active: boolean;
+          school_id: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id: string;
+          enrolled_at?: string;
+          id?: string;
+          is_active?: boolean;
+          school_id: string;
+          student_id: string;
+        };
+        Update: {
+          batch_id?: string;
+          enrolled_at?: string;
+          id?: string;
+          is_active?: boolean;
+          school_id?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coaching_enrollments_batch_id_school_id_fkey";
+            columns: ["batch_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "coaching_batches";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "coaching_enrollments_student_id_school_id_fkey";
+            columns: ["student_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id", "school_id"];
+          },
+        ];
+      };
       fee_heads: {
         Row: {
           created_at: string;
@@ -1168,6 +1424,30 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      correct_coaching_attendance_record: {
+        Args: {
+          p_reason: string;
+          p_session_id: string;
+          p_status: Database["public"]["Enums"]["attendance_status"];
+          p_student_id: string;
+        };
+        Returns: {
+          batch_id: string;
+          id: string;
+          marked_at: string;
+          marked_by: string;
+          session_id: string;
+          status: Database["public"]["Enums"]["attendance_status"];
+          student_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "coaching_attendance_records";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       create_invoice: {
         Args: { p_due_date?: string; p_label: string; p_student_id: string };
         Returns: {
@@ -1211,6 +1491,28 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      lock_coaching_attendance_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          attendance_date: string;
+          batch_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "coaching_attendance_sessions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       open_attendance_session: {
         Args: { p_date: string; p_section_id: string };
         Returns: {
@@ -1229,6 +1531,28 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "attendance_sessions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      open_coaching_attendance_session: {
+        Args: { p_batch_id: string; p_date: string };
+        Returns: {
+          attendance_date: string;
+          batch_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "coaching_attendance_sessions";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -1286,6 +1610,7 @@ export type Database = {
         };
       };
       save_attendance_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
+      save_coaching_attendance_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
       scan_overdue_invoices_for_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_active_academic_year: {
         Args: { p_year_id: string };
@@ -1324,6 +1649,28 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "attendance_sessions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      submit_coaching_attendance_session: {
+        Args: { p_records: Json; p_session_id: string };
+        Returns: {
+          attendance_date: string;
+          batch_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "coaching_attendance_sessions";
           isOneToOne: true;
           isSetofReturn: false;
         };
