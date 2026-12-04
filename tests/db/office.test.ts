@@ -36,8 +36,8 @@ describe("office role row level security", () => {
       const officeId = await createUser(tx, f.schoolId, "office");
       const [{ id: sessionId }] = await tx.query<{ id: string }>(
         "system",
-        `insert into public.attendance_sessions (school_id, section_id, attendance_date, status, submitted_by, submitted_at)
-         values ($1, $2, $3, 'submitted', $4, now()) returning id`,
+        `insert into public.attendance_sessions (school_id, section_id, attendance_date, status, created_by, submitted_by, submitted_at)
+         values ($1, $2, $3, 'submitted', $4, $4, now()) returning id`,
         [f.schoolId, f.section1B, f.today, f.adminId],
       );
       const sessions = await tx.query(officeId, "select id from public.attendance_sessions where id = $1", [sessionId]);

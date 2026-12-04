@@ -3,6 +3,20 @@ import { closePool, createSchool, createUser, withTx, type SchoolFixture, type T
 
 afterAll(closePool);
 
+/** create_invoice() needs a fee structure for the student's class -- see tests/db/fees.test.ts. */
+async function insertFeeStructure(tx: Tx, f: { schoolId: string; yearId: string; classId: string }, amount = 1000) {
+  const [{ id: feeHeadId }] = await tx.query<{ id: string }>(
+    "system",
+    "insert into public.fee_heads (school_id, name) values ($1, 'Tuition') returning id",
+    [f.schoolId],
+  );
+  await tx.query(
+    "system",
+    "insert into public.fee_structures (school_id, academic_year_id, class_id, fee_head_id, amount) values ($1, $2, $3, $4, $5)",
+    [f.schoolId, f.yearId, f.classId, feeHeadId, amount],
+  );
+}
+
 // Students in 1A: [0] consented with a phone (eligible), [1] phone but no
 // consent, [2] consented but no phone -- same eligibility shape as the
 // absence queue's tests/db/notifications.test.ts. guardian_phone lives in
@@ -43,7 +57,7 @@ async function insertInvoice(
   const [row] = await tx.query<{ id: string }>(
     "system",
     `insert into public.student_invoices (school_id, student_id, academic_year_id, label, total_amount, due_date)
-     values ($1, $2, $3, $4, $5, (select current_date) + $6) returning id`,
+     values ($1, $2, $3, $4, $5, (select current_date) + $6::integer) returning id`,
     [f.schoolId, f.studentId, f.yearId, options.label ?? "Term 1", options.totalAmount ?? 1000, options.daysFromToday],
   );
   return row.id;
@@ -79,16 +93,17 @@ describe("create_invoice due date", () => {
   it("stores an optional due date, defaulting to none", () =>
     withTx(async (tx) => {
       const f = await createSchool(tx);
+      await insertFeeStructure(tx, { schoolId: f.schoolId, yearId: f.yearId, classId: f.class1Id });
       const [withDate] = await tx.query<{ due_date: string | null }>(
         f.adminId,
-        "select due_date from public.create_invoice($1, $2, $3)",
+        "select due_date::text from public.create_invoice($1, $2, $3)",
         [f.students1A[0], "Term 1", "2026-12-31"],
       );
       expect(withDate.due_date).toBe("2026-12-31");
 
       const [withoutDate] = await tx.query<{ due_date: string | null }>(
         f.adminId,
-        "select due_date from public.create_invoice($1, $2)",
+        "select due_date::text from public.create_invoice($1, $2)",
         [f.students1A[1], "Term 1"],
       );
       expect(withoutDate.due_date).toBeNull();
