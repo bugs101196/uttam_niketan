@@ -155,8 +155,23 @@ describe("guardians row level security", () => {
       const b = await createSchool(tx);
       const g1 = await createGuardian(tx, a.schoolId, [a.students1A[0]]);
 
-      const error = await tx.fails(g1, "update public.guardians set school_id = $1 where id = $2", [b.schoolId, g1]);
-      expect(error.code).toBe("42501");
+      // guardians_update_admin (20261117000300) is admin-only, mirroring
+      // profiles_update_admin -- there is no self-update policy for a
+      // guardian's own row yet, so this update matches zero rows under RLS
+      // rather than raising an error (same shape as the cross-school delete
+      // check above). private.protect_guardian_fields() stands ready for
+      // if/when self-service editing is ever added on top of that policy.
+      const updated = await tx.query(g1, "update public.guardians set school_id = $1 where id = $2 returning id", [
+        b.schoolId,
+        g1,
+      ]);
+      expect(updated).toHaveLength(0);
+      const [unchanged] = await tx.query<{ school_id: string }>(
+        "system",
+        "select school_id from public.guardians where id = $1",
+        [g1],
+      );
+      expect(unchanged.school_id).toBe(a.schoolId);
     }));
 
   it("private.is_guardian_of() only recognizes an active, linked guardian", () =>
