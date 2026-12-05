@@ -14,6 +14,7 @@ export const PROTECTED_PREFIXES = [
   "/parents",
   "/fees",
   "/coaching",
+  "/examinations",
 ];
 
 export function isProtectedPath(pathname: string): boolean {
@@ -41,6 +42,7 @@ export const PARENT_PROTECTED_PREFIXES = [
   "/parent/homework",
   "/parent/fees",
   "/parent/coaching",
+  "/parent/examinations",
 ];
 
 export function isParentProtectedPath(pathname: string): boolean {

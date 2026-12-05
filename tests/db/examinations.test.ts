@@ -121,6 +121,25 @@ describe("exams / exam_subjects / grade_scales row level security", () => {
       );
       expect(insert.code).toBe("42501");
     }));
+
+  it("lets a guardian read exams, exam_subjects and grade_scales for their own school, but not another school's", () =>
+    withTx(async (tx) => {
+      const a = await createSchool(tx);
+      const b = await createSchool(tx);
+      await insertCbseScale(tx, a.schoolId);
+      const examId = await insertExam(tx, a);
+      await insertExamSubject(tx, a, examId, a.class1Id);
+      const guardianId = await createGuardian(tx, a.schoolId, [a.students1A[0]]);
+      const otherSchoolGuardianId = await createGuardian(tx, b.schoolId, [b.students1A[0]]);
+
+      expect(await tx.query(guardianId, "select id from public.exams")).toHaveLength(1);
+      expect(await tx.query(guardianId, "select id from public.exam_subjects")).toHaveLength(1);
+      expect(await tx.query(guardianId, "select grade_label from public.grade_scales")).toHaveLength(8);
+
+      expect(await tx.query(otherSchoolGuardianId, "select id from public.exams")).toHaveLength(0);
+      expect(await tx.query(otherSchoolGuardianId, "select id from public.exam_subjects")).toHaveLength(0);
+      expect(await tx.query(otherSchoolGuardianId, "select grade_label from public.grade_scales")).toHaveLength(0);
+    }));
 });
 
 describe("exam marks workflow", () => {

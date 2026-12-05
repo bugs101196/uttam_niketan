@@ -68,11 +68,13 @@ export const config = {
     "/parents/:path*",
     "/fees/:path*",
     "/coaching/:path*",
+    "/examinations/:path*",
     "/parent/login",
     "/parent/dashboard/:path*",
     "/parent/notices/:path*",
     "/parent/fees/:path*",
     "/parent/homework/:path*",
     "/parent/coaching/:path*",
+    "/parent/examinations/:path*",
   ],
 };

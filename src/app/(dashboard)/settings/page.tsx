@@ -124,6 +124,19 @@ export default async function SettingsPage({
         </span>
       </Link>
 
+      <Link
+        href="/settings/examinations"
+        className="flex min-h-16 items-center justify-between rounded-xl border border-border bg-surface p-5 hover:bg-accent-soft"
+      >
+        <span>
+          <span className="block text-lg font-bold">Examinations</span>
+          <span className="text-muted">Set up exams, subjects per class, and the school&apos;s grading scale</span>
+        </span>
+        <span aria-hidden className="text-2xl text-brand">
+          →
+        </span>
+      </Link>
+
       <section aria-labelledby="messaging" className="rounded-xl border border-border bg-surface p-5">
         <h2 id="messaging" className="text-lg font-bold">
           WhatsApp absence alerts

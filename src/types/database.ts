@@ -510,6 +510,301 @@ export type Database = {
           },
         ];
       };
+      exam_mark_sessions: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          exam_subject_id: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          section_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          exam_subject_id: string;
+          id?: string;
+          locked_at?: string | null;
+          school_id: string;
+          section_id: string;
+          status?: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          exam_subject_id?: string;
+          id?: string;
+          locked_at?: string | null;
+          school_id?: string;
+          section_id?: string;
+          status?: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_mark_sessions_exam_subject_id_school_id_fkey";
+            columns: ["exam_subject_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "exam_subjects";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "exam_mark_sessions_section_id_school_id_fkey";
+            columns: ["section_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "sections";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "exam_mark_sessions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exam_mark_sessions_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exam_marks: {
+        Row: {
+          id: string;
+          marked_at: string;
+          marked_by: string;
+          obtained_marks: number;
+          section_id: string;
+          session_id: string;
+          student_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          marked_at?: string;
+          marked_by: string;
+          obtained_marks: number;
+          section_id: string;
+          session_id: string;
+          student_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          marked_at?: string;
+          marked_by?: string;
+          obtained_marks?: number;
+          section_id?: string;
+          session_id?: string;
+          student_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_marks_session_id_section_id_fkey";
+            columns: ["session_id", "section_id"];
+            isOneToOne: false;
+            referencedRelation: "exam_mark_sessions";
+            referencedColumns: ["id", "section_id"];
+          },
+          {
+            foreignKeyName: "exam_marks_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exam_marks_marked_by_fkey";
+            columns: ["marked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exam_student_remarks: {
+        Row: {
+          entered_by: string;
+          exam_id: string;
+          id: string;
+          remark: string;
+          school_id: string;
+          section_id: string;
+          student_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          entered_by: string;
+          exam_id: string;
+          id?: string;
+          remark: string;
+          school_id: string;
+          section_id: string;
+          student_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          entered_by?: string;
+          exam_id?: string;
+          id?: string;
+          remark?: string;
+          school_id?: string;
+          section_id?: string;
+          student_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_student_remarks_exam_id_school_id_fkey";
+            columns: ["exam_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "exams";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "exam_student_remarks_section_id_school_id_fkey";
+            columns: ["section_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "sections";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "exam_student_remarks_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "exam_student_remarks_entered_by_fkey";
+            columns: ["entered_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      exam_subjects: {
+        Row: {
+          academic_year_id: string;
+          class_id: string;
+          created_at: string;
+          exam_id: string;
+          id: string;
+          max_marks: number;
+          school_id: string;
+          sort_order: number;
+          subject: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          academic_year_id: string;
+          class_id: string;
+          created_at?: string;
+          exam_id: string;
+          id?: string;
+          max_marks: number;
+          school_id: string;
+          sort_order?: number;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          academic_year_id?: string;
+          class_id?: string;
+          created_at?: string;
+          exam_id?: string;
+          id?: string;
+          max_marks?: number;
+          school_id?: string;
+          sort_order?: number;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exam_subjects_exam_id_school_id_fkey";
+            columns: ["exam_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "exams";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "exam_subjects_class_id_school_id_academic_year_id_fkey";
+            columns: ["class_id", "school_id", "academic_year_id"];
+            isOneToOne: false;
+            referencedRelation: "classes";
+            referencedColumns: ["id", "school_id", "academic_year_id"];
+          },
+        ];
+      };
+      exams: {
+        Row: {
+          academic_year_id: string;
+          created_at: string;
+          id: string;
+          name: string;
+          pass_percentage: number;
+          school_id: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          academic_year_id: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          pass_percentage?: number;
+          school_id: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          academic_year_id?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          pass_percentage?: number;
+          school_id?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exams_academic_year_id_school_id_fkey";
+            columns: ["academic_year_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "academic_years";
+            referencedColumns: ["id", "school_id"];
+          },
+          {
+            foreignKeyName: "exams_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       fee_concessions: {
         Row: {
           created_at: string;
@@ -873,6 +1168,45 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "fee_heads";
             referencedColumns: ["id", "school_id"];
+          },
+        ];
+      };
+      grade_scales: {
+        Row: {
+          created_at: string;
+          grade_label: string;
+          id: string;
+          max_percentage: number;
+          min_percentage: number;
+          school_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          grade_label: string;
+          id?: string;
+          max_percentage: number;
+          min_percentage: number;
+          school_id: string;
+          sort_order?: number;
+        };
+        Update: {
+          created_at?: string;
+          grade_label?: string;
+          id?: string;
+          max_percentage?: number;
+          min_percentage?: number;
+          school_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "grade_scales_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1569,6 +1903,25 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      correct_exam_mark: {
+        Args: { p_obtained_marks: number; p_reason: string; p_session_id: string; p_student_id: string };
+        Returns: {
+          id: string;
+          marked_at: string;
+          marked_by: string;
+          obtained_marks: number;
+          section_id: string;
+          session_id: string;
+          student_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "exam_marks";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       create_invoice: {
         Args: { p_due_date?: string; p_label: string; p_student_id: string };
         Returns: {
@@ -1590,6 +1943,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      get_report_card: { Args: { p_exam_id: string; p_student_id: string }; Returns: Json };
       lock_attendance_session: {
         Args: { p_session_id: string };
         Returns: {
@@ -1634,6 +1988,28 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      lock_exam_mark_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          created_at: string;
+          created_by: string;
+          exam_subject_id: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          section_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "exam_mark_sessions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       open_attendance_session: {
         Args: { p_date: string; p_section_id: string };
         Returns: {
@@ -1674,6 +2050,28 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "coaching_attendance_sessions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      open_exam_mark_session: {
+        Args: { p_exam_subject_id: string; p_section_id: string };
+        Returns: {
+          created_at: string;
+          created_by: string;
+          exam_subject_id: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          section_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "exam_mark_sessions";
           isOneToOne: true;
           isSetofReturn: false;
         };
@@ -1750,6 +2148,7 @@ export type Database = {
       };
       save_attendance_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
       save_coaching_attendance_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
+      save_exam_marks_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
       scan_overdue_invoices_for_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_active_academic_year: {
         Args: { p_year_id: string };
@@ -1810,6 +2209,47 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "coaching_attendance_sessions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      submit_exam_marks: {
+        Args: { p_records: Json; p_session_id: string };
+        Returns: {
+          created_at: string;
+          created_by: string;
+          exam_subject_id: string;
+          id: string;
+          locked_at: string | null;
+          school_id: string;
+          section_id: string;
+          status: Database["public"]["Enums"]["attendance_session_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "exam_mark_sessions";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      upsert_exam_remark: {
+        Args: { p_exam_id: string; p_remark: string; p_student_id: string };
+        Returns: {
+          entered_by: string;
+          exam_id: string;
+          id: string;
+          remark: string;
+          school_id: string;
+          section_id: string;
+          student_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "exam_student_remarks";
           isOneToOne: true;
           isSetofReturn: false;
         };
