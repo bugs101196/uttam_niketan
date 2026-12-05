@@ -54,9 +54,14 @@ export default async function ExamPage({
       </Link>
       <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-bold">{exam.name}</h1>
-        <Link href={`/examinations/${examId}/remarks`} className="font-semibold text-brand">
-          Remarks →
-        </Link>
+        <div className="flex gap-4">
+          <Link href={`/examinations/${examId}/remarks`} className="font-semibold text-brand">
+            Remarks →
+          </Link>
+          <Link href={`/examinations/${examId}/report-cards`} className="font-semibold text-brand">
+            Report cards →
+          </Link>
+        </div>
       </div>
       <p className="text-muted">Pass mark {exam.passPercentage}%</p>
 

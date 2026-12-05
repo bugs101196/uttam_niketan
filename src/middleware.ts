@@ -75,5 +75,6 @@ export const config = {
     "/parent/fees/:path*",
     "/parent/homework/:path*",
     "/parent/coaching/:path*",
+    "/parent/examinations/:path*",
   ],
 };

@@ -343,3 +343,156 @@ export async function getRemarkRoster(examId: string, sectionId: string): Promis
 
   return { sectionLabel: `${section.classes.name} – ${section.name}`, rows };
 }
+
+export interface SectionRosterRow {
+  studentId: string;
+  name: string;
+  rollNo: number | null;
+}
+
+/** A section's active roster -- for picking which student's report card to open. */
+export async function listSectionRoster(sectionId: string): Promise<SectionRosterRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("students")
+    .select("id, full_name, roll_no")
+    .eq("section_id", sectionId)
+    .eq("enrollment_status", "active");
+  if (error) throw error;
+  return data
+    .map((s) => ({ studentId: s.id, name: s.full_name, rollNo: s.roll_no }))
+    .sort(byRollThenName);
+}
+
+// ---------------------------------------------------------------------------
+// Report cards
+// ---------------------------------------------------------------------------
+
+export interface ReportCardSubject {
+  subject: string;
+  maxMarks: number;
+  obtainedMarks: number;
+  percentage: number;
+  grade: string | null;
+}
+
+export interface ReportCard {
+  studentId: string;
+  studentName: string;
+  admissionNo: string | null;
+  examId: string;
+  examName: string;
+  passPercentage: number;
+  subjects: ReportCardSubject[];
+  totalObtained: number;
+  totalMax: number;
+  overallPercentage: number | null;
+  overallGrade: string | null;
+  isComplete: boolean;
+  isPass: boolean | null;
+  rank: number | null;
+  sectionSize: number | null;
+  attendancePercentage: number | null;
+  remark: string | null;
+}
+
+interface ReportCardRpcShape {
+  student_id: string;
+  student_name: string;
+  admission_no: string | null;
+  exam_id: string;
+  exam_name: string;
+  pass_percentage: number;
+  subjects: { subject: string; max_marks: number; obtained_marks: number; percentage: number; grade: string | null }[];
+  total_obtained: number;
+  total_max: number;
+  overall_percentage: number | null;
+  overall_grade: string | null;
+  is_complete: boolean;
+  is_pass: boolean | null;
+  rank: number | null;
+  section_size: number | null;
+  attendance_percentage: number | null;
+  remark: string | null;
+}
+
+/**
+ * Wraps get_report_card(), which computes everything server-side (grade,
+ * total, rank, attendance) and is its own authority on who may call it --
+ * admin/office of the school, a guardian of the student, or a teacher
+ * assigned to the student's section. Returns null on "not found" (P0002)
+ * or "not allowed" (42501) alike, so an unauthorized direct link 404s the
+ * same way a hidden-by-RLS row would.
+ */
+export async function getReportCard(examId: string, studentId: string): Promise<ReportCard | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(examId) || !/^[0-9a-f-]{36}$/i.test(studentId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_report_card", { p_exam_id: examId, p_student_id: studentId });
+  if (error) {
+    if (error.code === "P0002" || error.code === "42501") return null;
+    throw error;
+  }
+  const d = data as unknown as ReportCardRpcShape;
+  return {
+    studentId: d.student_id,
+    studentName: d.student_name,
+    admissionNo: d.admission_no,
+    examId: d.exam_id,
+    examName: d.exam_name,
+    passPercentage: d.pass_percentage,
+    subjects: d.subjects.map((s) => ({
+      subject: s.subject,
+      maxMarks: s.max_marks,
+      obtainedMarks: s.obtained_marks,
+      percentage: s.percentage,
+      grade: s.grade,
+    })),
+    totalObtained: d.total_obtained,
+    totalMax: d.total_max,
+    overallPercentage: d.overall_percentage,
+    overallGrade: d.overall_grade,
+    isComplete: d.is_complete,
+    isPass: d.is_pass,
+    rank: d.rank,
+    sectionSize: d.section_size,
+    attendancePercentage: d.attendance_percentage,
+    remark: d.remark,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Guardian (parent portal)
+// ---------------------------------------------------------------------------
+
+export interface GuardianChildExamInfo {
+  studentId: string;
+  studentName: string;
+  classId: string;
+  academicYearId: string;
+  sectionLabel: string;
+}
+
+/** The signed-in guardian's own linked children, with what's needed to find their exams. */
+export async function listOwnChildrenForExams(guardianId: string): Promise<GuardianChildExamInfo[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("guardian_students")
+    .select("students!inner(id, full_name, class_id, sections!inner(name, classes!inner(name, academic_year_id)))")
+    .eq("guardian_id", guardianId);
+  if (error) throw error;
+  return (data ?? []).map((link) => ({
+    studentId: link.students.id,
+    studentName: link.students.full_name,
+    classId: link.students.class_id,
+    academicYearId: link.students.sections.classes.academic_year_id,
+    sectionLabel: `${link.students.sections.classes.name} – ${link.students.sections.name}`,
+  }));
+}
+
+/** Which exams (by id) have at least one subject configured for this class. */
+export async function listExamIdsForClass(classId: string): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("exam_subjects").select("exam_id").eq("class_id", classId);
+  if (error) throw error;
+  return new Set(data.map((r) => r.exam_id));
+}
