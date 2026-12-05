@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { describeExamError, examCorrectionSchema, examMarkRecordsSchema, openExamSessionSchema } from "@/lib/examinations";
+import {
+  describeExamError,
+  examCorrectionSchema,
+  examMarkRecordsSchema,
+  examRemarkSchema,
+  openExamSessionSchema,
+} from "@/lib/examinations";
 import { requireAdmin, requireStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 
@@ -123,4 +129,38 @@ export async function lockExamSession(sessionId: string, examId: string) {
   if (error) logError("lock", error);
   revalidatePath(`/examinations/${examId}/sessions/${sessionId}`);
   revalidatePath(`/examinations/${examId}`);
+}
+
+export interface ExamRemarkState {
+  message?: string;
+  success?: string;
+  fieldErrors?: Record<string, string>;
+}
+
+export async function upsertExamRemark(
+  examId: string,
+  sectionId: string,
+  studentId: string,
+  _prev: ExamRemarkState,
+  formData: FormData,
+): Promise<ExamRemarkState> {
+  await requireStaff();
+  const parsed = examRemarkSchema.safeParse({ remark: formData.get("remark") });
+  if (!parsed.success) {
+    const remark = parsed.error.issues.find((i) => i.path[0] === "remark");
+    return { message: "Please check the remark.", fieldErrors: remark ? { remark: remark.message } : undefined };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("upsert_exam_remark", {
+    p_exam_id: examId,
+    p_student_id: studentId,
+    p_remark: parsed.data.remark,
+  });
+  if (error) {
+    logError("upsertRemark", error);
+    return { message: describeExamError(error) };
+  }
+  revalidatePath(`/examinations/${examId}/remarks/${sectionId}`);
+  return { success: "Remark saved." };
 }

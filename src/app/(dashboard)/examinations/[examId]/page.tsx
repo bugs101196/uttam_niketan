@@ -52,7 +52,12 @@ export default async function ExamPage({
       <Link href="/examinations" className="inline-flex min-h-11 items-center font-semibold text-brand">
         ← Examinations
       </Link>
-      <h1 className="mt-1 text-2xl font-bold">{exam.name}</h1>
+      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-bold">{exam.name}</h1>
+        <Link href={`/examinations/${examId}/remarks`} className="font-semibold text-brand">
+          Remarks →
+        </Link>
+      </div>
       <p className="text-muted">Pass mark {exam.passPercentage}%</p>
 
       {search.error && errors[search.error] ? (

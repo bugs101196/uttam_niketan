@@ -289,3 +289,57 @@ export async function getExamSessionHistory(sessionId: string): Promise<ExamHist
     details: (row.details ?? {}) as Record<string, unknown>,
   }));
 }
+
+// ---------------------------------------------------------------------------
+// Remarks (one overall remark per student per exam, no session lifecycle)
+// ---------------------------------------------------------------------------
+
+export interface RemarkRosterRow {
+  studentId: string;
+  name: string;
+  rollNo: number | null;
+  remark: string | null;
+}
+
+export interface RemarkRoster {
+  sectionLabel: string;
+  rows: RemarkRosterRow[];
+}
+
+/**
+ * A section's active roster together with any remark already recorded for
+ * this exam. RLS on `students` returns nothing for a section outside the
+ * viewer's own (teachers only see their assigned sections), so an
+ * unauthorized section simply renders an empty roster -- the write RPC
+ * checks permission again regardless.
+ */
+export async function getRemarkRoster(examId: string, sectionId: string): Promise<RemarkRoster | null> {
+  const supabase = await createClient();
+  const { data: section, error: sectionError } = await supabase
+    .from("sections")
+    .select("name, classes!inner(name)")
+    .eq("id", sectionId)
+    .maybeSingle();
+  if (sectionError) throw sectionError;
+  if (!section) return null;
+
+  const { data: students, error: studentsError } = await supabase
+    .from("students")
+    .select("id, full_name, roll_no")
+    .eq("section_id", sectionId)
+    .eq("enrollment_status", "active");
+  if (studentsError) throw studentsError;
+
+  const ids = students.map((s) => s.id);
+  const { data: remarks, error: remarksError } = ids.length
+    ? await supabase.from("exam_student_remarks").select("student_id, remark").eq("exam_id", examId).in("student_id", ids)
+    : { data: [], error: null };
+  if (remarksError) throw remarksError;
+  const byStudent = new Map(remarks.map((r) => [r.student_id, r.remark]));
+
+  const rows = students
+    .map((s) => ({ studentId: s.id, name: s.full_name, rollNo: s.roll_no, remark: byStudent.get(s.id) ?? null }))
+    .sort(byRollThenName);
+
+  return { sectionLabel: `${section.classes.name} – ${section.name}`, rows };
+}
