@@ -53,11 +53,7 @@ begin
   v_authorized :=
     (v_exam.school_id = private.current_school_id() and private.is_office_or_admin())
     or private.is_guardian_of(p_student_id)
-    or exists (
-      select 1 from public.exam_mark_sessions s
-      join public.exam_subjects es on es.id = s.exam_subject_id
-      where es.exam_id = p_exam_id and private.is_assigned_to_section(s.section_id)
-    );
+    or private.is_assigned_to_section(v_student.section_id);
   if not v_authorized then
     raise exception 'Not allowed to view this report card' using errcode = '42501';
   end if;

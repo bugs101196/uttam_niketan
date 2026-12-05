@@ -478,6 +478,26 @@ describe("get_report_card", () => {
       expect(top.get_report_card.section_size).toBe(3);
     }));
 
+  it("blocks a teacher assigned only to a different section of the same class/exam (IDOR)", () =>
+    withTx(async (tx) => {
+      const f = await createSchool(tx);
+      await insertCbseScale(tx, f.schoolId);
+      await assignTeacher(tx, f, f.otherTeacherId, f.section1B);
+      const examId = await insertExam(tx, f);
+      // One exam_subject row shared by both sections (class-scoped, see the rank test above).
+      const maths = await insertExamSubject(tx, f, examId, f.class1Id, "Maths", 100);
+      await markAndLock(tx, f, maths, f.section1A, f.students1A, () => 60);
+      await markAndLock(tx, f, maths, f.section1B, f.students1B, () => 60);
+
+      // otherTeacherId is assigned to 1B, which now has its own locked session for
+      // this exam -- must not leak access to a 1A student via the exam-wide exists().
+      const blocked = await tx.fails(f.otherTeacherId, "select public.get_report_card($1, $2)", [
+        examId,
+        f.students1A[0],
+      ]);
+      expect(blocked.code).toBe("42501");
+    }));
+
   it("blocks an unassigned teacher, a guardian of a different child, and anon; 404s on a bad exam/student id", () =>
     withTx(async (tx) => {
       const f = await createSchool(tx);
