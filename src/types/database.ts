@@ -1531,6 +1531,8 @@ export type Database = {
           created_at: string;
           default_language: Database["public"]["Enums"]["app_language"];
           id: string;
+          late_fee_grace_days: number;
+          late_fee_percentage: number;
           name: string;
           name_hi: string | null;
           timezone: string;
@@ -1543,6 +1545,8 @@ export type Database = {
           created_at?: string;
           default_language?: Database["public"]["Enums"]["app_language"];
           id?: string;
+          late_fee_grace_days?: number;
+          late_fee_percentage?: number;
           name: string;
           name_hi?: string | null;
           timezone?: string;
@@ -1554,6 +1558,8 @@ export type Database = {
           created_at?: string;
           default_language?: Database["public"]["Enums"]["app_language"];
           id?: string;
+          late_fee_grace_days?: number;
+          late_fee_percentage?: number;
           name?: string;
           name_hi?: string | null;
           timezone?: string;
@@ -2149,6 +2155,7 @@ export type Database = {
       save_attendance_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
       save_coaching_attendance_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
       save_exam_marks_draft: { Args: { p_records: Json; p_session_id: string }; Returns: number };
+      scan_overdue_invoices_for_late_fees: { Args: Record<PropertyKey, never>; Returns: number };
       scan_overdue_invoices_for_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_active_academic_year: {
         Args: { p_year_id: string };

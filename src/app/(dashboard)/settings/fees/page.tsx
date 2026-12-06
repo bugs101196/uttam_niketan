@@ -3,22 +3,30 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/staff";
 import { formatMoney } from "@/lib/money";
 import { getYearStructure, listYears } from "@/services/classes";
-import { listFeeHeads, listFeeStructures } from "@/services/fees";
-import { createFeeHead, deleteFeeHead, deleteFeeStructureEntry, renameFeeHead, setFeeAmount } from "./actions";
+import { getLateFeePolicy, listFeeHeads, listFeeStructures } from "@/services/fees";
+import {
+  createFeeHead,
+  deleteFeeHead,
+  deleteFeeStructureEntry,
+  renameFeeHead,
+  setFeeAmount,
+  updateLateFeePolicy,
+} from "./actions";
 import { FeeAmountForm } from "./fee-amount-form";
 import { InlineForm } from "./inline-form";
 
 export const metadata: Metadata = { title: "Fee structure" };
 
 export default async function FeesSettingsPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const years = await listYears();
   const active = years.find((y) => y.isActive);
 
-  const [feeHeads, classes, structures] = await Promise.all([
+  const [feeHeads, classes, structures, lateFeePolicy] = await Promise.all([
     listFeeHeads(),
     active ? getYearStructure(active.id) : Promise.resolve([]),
     active ? listFeeStructures(active.id) : Promise.resolve([]),
+    getLateFeePolicy(admin.schoolId),
   ]);
 
   return (
@@ -86,6 +94,38 @@ export default async function FeesSettingsPage() {
             fields={[
               { name: "name", label: "Name", placeholder: "Tuition" },
               { name: "name_hi", label: "Hindi name (optional)", placeholder: "ट्यूशन" },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="late-fees" className="rounded-xl border border-border bg-surface p-5">
+        <h2 id="late-fees" className="text-lg font-bold">
+          Late fee policy
+        </h2>
+        <p className="mt-1 text-muted">
+          A one-time fee added to an overdue invoice, as a percentage of what&apos;s still owed. Set the percentage
+          to 0 to turn this off.
+        </p>
+        <div className="mt-4">
+          <InlineForm
+            action={updateLateFeePolicy}
+            submitLabel="Save"
+            fields={[
+              {
+                name: "late_fee_percentage",
+                label: "Percentage of balance",
+                type: "number",
+                defaultValue: lateFeePolicy.percentage,
+                width: "w-32",
+              },
+              {
+                name: "late_fee_grace_days",
+                label: "Grace days after due date",
+                type: "number",
+                defaultValue: lateFeePolicy.graceDays,
+                width: "w-40",
+              },
             ]}
           />
         </div>

@@ -276,6 +276,23 @@ export async function listFeeStructures(yearId: string): Promise<FeeStructureEnt
   return data.map((r) => ({ id: r.id, classId: r.class_id, feeHeadId: r.fee_head_id, feeHeadName: r.fee_heads.name, amount: r.amount }));
 }
 
+export interface LateFeePolicy {
+  percentage: number;
+  graceDays: number;
+}
+
+/** School-wide; see 20261206000100_late_fee_calculation.sql. 0% means off. */
+export async function getLateFeePolicy(schoolId: string): Promise<LateFeePolicy> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("schools")
+    .select("late_fee_percentage, late_fee_grace_days")
+    .eq("id", schoolId)
+    .single();
+  if (error) throw error;
+  return { percentage: data.late_fee_percentage, graceDays: data.late_fee_grace_days };
+}
+
 // ---------------------------------------------------------------------------
 // Reports (admin-only; docs/ERP_ARCHITECTURE.md §18 step 7). Both reports
 // read student_invoices/fee_payments directly -- same RLS-scoped tables

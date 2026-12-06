@@ -63,6 +63,18 @@ export const refundSchema = z.object({
   reason: z.string().trim().min(3, "Give a short reason for the refund").max(300, "Must be at most 300 characters"),
 });
 
+export const lateFeePolicySchema = z.object({
+  late_fee_percentage: z.coerce
+    .number({ message: "Enter a percentage" })
+    .min(0, "Cannot be negative")
+    .max(100, "Must be at most 100"),
+  late_fee_grace_days: z.coerce
+    .number({ message: "Enter a number of days" })
+    .int("Must be a whole number")
+    .min(0, "Cannot be negative")
+    .max(365, "Must be at most 365"),
+});
+
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
 export type CashPaymentInput = z.infer<typeof cashPaymentSchema>;
 export type ReversePaymentInput = z.infer<typeof reversePaymentSchema>;
@@ -70,3 +82,4 @@ export type FeeHeadInput = z.infer<typeof feeHeadSchema>;
 export type FeeAmountInput = z.infer<typeof feeAmountSchema>;
 export type ConcessionInput = z.infer<typeof concessionSchema>;
 export type RefundInput = z.infer<typeof refundSchema>;
+export type LateFeePolicyInput = z.infer<typeof lateFeePolicySchema>;
