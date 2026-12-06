@@ -1,15 +1,23 @@
+import { BookOpen, Languages, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { SchoolLogo } from "@/components/layout/school-logo";
 import { SchoolPlace } from "@/components/layout/school-place";
 import { NoticeCard } from "@/components/notice-card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { albums } from "@/content/gallery";
 import { formatNoticeDate, highlightedNotices, notices } from "@/content/notices";
+import type { Locale } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
+
+// Fixed, display-only pairing with home.highlights (same order in both languages).
+const highlightIcons = [BookOpen, Languages, Users];
 
 export default async function HomePage() {
   const { locale, t } = await getI18n();
   const home = t.home;
+  const other: Locale = locale === "hi" ? "en" : "hi";
   const important = highlightedNotices();
   const latest = notices.slice(0, 3);
   const photos = albums
@@ -71,12 +79,22 @@ export default async function HomePage() {
           {home.highlightsTitle}
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-          {home.highlights.map((item) => (
-            <li key={item.title} className="rounded-xl border border-border bg-surface p-5">
-              <h3 className="text-lg font-semibold">{item.title}</h3>
-              <p className="mt-2 text-muted">{item.body}</p>
-            </li>
-          ))}
+          {home.highlights.map((item, i) => {
+            const Icon = highlightIcons[i];
+            return (
+              <li key={item.title}>
+                <Card className="h-full border border-border bg-surface shadow-none ring-0">
+                  <CardContent className="flex flex-col gap-3">
+                    <span className="flex size-10 items-center justify-center rounded-lg bg-accent-soft text-brand">
+                      {Icon ? <Icon className="size-5" aria-hidden /> : null}
+                    </span>
+                    <CardTitle className="text-lg font-semibold text-foreground">{item.title}</CardTitle>
+                    <p className="text-muted">{item.body}</p>
+                  </CardContent>
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -125,13 +143,28 @@ export default async function HomePage() {
           ) : (
             <ul className="mt-2 divide-y divide-border">
               {latest.map((notice) => (
-                <li key={notice.id} className="py-3">
-                  <Link href="/notices" className="block hover:underline">
-                    <span className="block text-sm text-muted">
-                      <time dateTime={notice.date}>{formatNoticeDate(notice.date, locale)}</time>
-                    </span>
-                    <span className="font-semibold">{notice.title[locale]}</span>
-                  </Link>
+                <li key={notice.id}>
+                  <Dialog>
+                    <DialogTrigger className="block min-h-11 w-full py-3 text-left hover:underline">
+                      <span className="block text-sm text-muted">
+                        <time dateTime={notice.date}>{formatNoticeDate(notice.date, locale)}</time>
+                      </span>
+                      <span className="font-semibold">{notice.title[locale]}</span>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <p className="text-sm font-semibold text-muted">
+                          <time dateTime={notice.date}>{formatNoticeDate(notice.date, locale)}</time>
+                        </p>
+                        <DialogTitle className="text-brand">{notice.title[locale]}</DialogTitle>
+                      </DialogHeader>
+                      <p className="text-base leading-relaxed">{notice.body[locale]}</p>
+                      <div lang={other} className="border-t border-border pt-3">
+                        <p className="font-semibold text-brand">{notice.title[other]}</p>
+                        <p className="mt-1 text-sm">{notice.body[other]}</p>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </li>
               ))}
             </ul>
