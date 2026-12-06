@@ -20,7 +20,7 @@ export default async function HomePage() {
       <section className="bg-brand text-brand-contrast">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:py-20 md:flex-row md:items-center md:justify-between">
           <div className="animate-rise">
-            <p className="text-sm font-semibold tracking-wide text-accent uppercase">{home.eyebrow}</p>
+            <p className="text-sm font-semibold text-accent">{home.eyebrow}</p>
             <h1 className="mt-3 text-4xl font-bold sm:text-5xl">{home.title}</h1>
             <p className="mt-4 max-w-2xl text-lg opacity-90 sm:text-xl">{home.tagline}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -48,7 +48,7 @@ export default async function HomePage() {
         <section aria-labelledby="important-notice" className="mx-auto max-w-6xl px-4 pt-8">
           <h2
             id="important-notice"
-            className="inline-block rounded-t-lg bg-accent px-4 py-1.5 text-sm font-bold tracking-wide text-foreground uppercase"
+            className="inline-block rounded-t-lg bg-accent px-4 py-1.5 text-sm font-bold text-foreground"
           >
             {home.importantNotice}
           </h2>

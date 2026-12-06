@@ -54,7 +54,7 @@ export function AnnouncementBar({
   return (
     <section aria-label={label} className="border-b border-brand-strong bg-brand-strong text-brand-contrast">
       <div className="mx-auto flex max-w-6xl items-center gap-2 pl-4">
-        <span className="shrink-0 rounded-sm bg-accent px-2 py-0.5 text-xs font-bold tracking-wide text-foreground uppercase">
+        <span className="shrink-0 rounded-sm bg-accent px-2 py-0.5 text-xs font-bold text-foreground">
           {label}
         </span>
         <div className="marquee relative min-w-0 flex-1 overflow-hidden py-2" data-paused={paused}>
