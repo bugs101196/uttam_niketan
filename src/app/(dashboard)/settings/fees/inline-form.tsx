@@ -9,7 +9,8 @@ type EchoState = FormState & { values?: Record<string, string>; attempt?: number
 export interface InlineField {
   name: string;
   label: string;
-  defaultValue?: string;
+  defaultValue?: string | number;
+  type?: "text" | "number";
   placeholder?: string;
   width?: string; // Tailwind width class, e.g. "w-24"
 }
@@ -64,9 +65,11 @@ export function InlineForm({
                 <Input
                   id={`${idBase}-${f.name}`}
                   name={f.name}
+                  type={f.type ?? "text"}
                   defaultValue={state.values?.[f.name] ?? f.defaultValue}
                   placeholder={f.placeholder}
                   invalid={!!errors[f.name]}
+                  inputMode={f.type === "number" ? "numeric" : undefined}
                 />
               </Field>
             </div>

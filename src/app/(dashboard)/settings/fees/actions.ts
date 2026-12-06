@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
-import { feeAmountSchema, feeHeadSchema } from "@/lib/validation/fees";
+import { feeAmountSchema, feeHeadSchema, lateFeePolicySchema } from "@/lib/validation/fees";
 import { fieldErrors } from "@/lib/validation/student";
 
 export interface FormState {
@@ -132,4 +132,38 @@ export async function deleteFeeStructureEntry(id: string): Promise<FormState> {
   if (!data?.length) return { message: "That amount could not be found." };
   refresh();
   return { success: "Removed." };
+}
+
+// ---------------------------------------------------------------------------
+// Late fee policy (school-wide; see 20261206000100_late_fee_calculation.sql)
+// ---------------------------------------------------------------------------
+
+export async function updateLateFeePolicy(prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const parsed = lateFeePolicySchema.safeParse({
+    late_fee_percentage: formData.get("late_fee_percentage"),
+    late_fee_grace_days: formData.get("late_fee_grace_days"),
+  });
+  if (!parsed.success) return { message: "Please check the late fee policy.", fieldErrors: fieldErrors(parsed.error) };
+
+  const supabase = await createClient();
+  // RLS lets admins update only their own school.
+  const { error } = await supabase
+    .from("schools")
+    .update({
+      late_fee_percentage: parsed.data.late_fee_percentage,
+      late_fee_grace_days: parsed.data.late_fee_grace_days,
+    })
+    .eq("id", admin.schoolId);
+  if (error) {
+    log("updateLateFeePolicy", error);
+    return { message: "Could not save the late fee policy." };
+  }
+  refresh();
+  return {
+    success:
+      parsed.data.late_fee_percentage === 0
+        ? "Saved. Late fees are off (0%)."
+        : `Saved. Overdue invoices will be charged ${parsed.data.late_fee_percentage}% of the balance, ${parsed.data.late_fee_grace_days} day(s) after the due date.`,
+  };
 }
