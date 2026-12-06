@@ -93,7 +93,7 @@ export default async function HomePage() {
                     alt={photo.alt[locale]}
                     placeholder="blur"
                     sizes="(min-width: 1024px) 280px, 50vw"
-                    className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 group-focus-visible:scale-105"
+                    className="aspect-[4/3] w-full object-cover transition-opacity duration-150 group-hover:opacity-90 group-focus-visible:opacity-90"
                   />
                 </Link>
               </li>
