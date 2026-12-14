@@ -2150,6 +2150,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      promote_students: {
+        Args: { p_decisions: Json; p_target_year_id: string };
+        Returns: Json;
+      };
       record_cash_payment: {
         Args: { p_amount: number; p_invoice_id: string; p_note: string };
         Returns: {

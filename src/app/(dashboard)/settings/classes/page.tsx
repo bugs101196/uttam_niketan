@@ -114,7 +114,11 @@ export default async function ClassesPage({
             />
             <p className="mt-2 text-sm text-muted">
               A new year is not active until you choose “Make active”. Moving students into the new year’s classes is a
-              separate step.
+              separate step —{" "}
+              <Link href="/settings/promote-students" className="font-semibold text-brand underline">
+                promote students
+              </Link>
+              .
             </p>
           </div>
         </details>
