@@ -3,6 +3,7 @@ import { requireGuardian } from "@/lib/auth/guardian";
 import { formatDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { listOwnInvoices } from "@/services/fees";
+import { PayNowButton } from "@/components/fees/pay-now-button";
 
 export const metadata: Metadata = { title: "Fees" };
 
@@ -92,6 +93,10 @@ export default async function ParentFeesPage() {
                       <dd>{formatMoney(invoice.balance)}</dd>
                     </div>
                   </dl>
+
+                  {invoice.balance > 0 && invoice.status !== "waived" ? (
+                    <PayNowButton invoiceId={invoice.id} studentName={studentName} label={formatMoney(invoice.balance)} />
+                  ) : null}
 
                   {invoice.payments.length > 0 ? (
                     <div className="mt-3">

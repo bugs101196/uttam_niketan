@@ -28,6 +28,19 @@ const knownMessages: { match: RegExp; message: string }[] = [
     match: /paid total negative/i,
     message: "This payment can't be reversed because a refund has already been recorded against this invoice.",
   },
+  { match: /not authorized to pay this invoice/i, message: "You are not authorized to pay this invoice." },
+  { match: /this invoice has no balance due/i, message: "This invoice has no balance due." },
+  { match: /invoice balance changed/i, message: "This invoice changed just now. Please refresh and try again." },
+  {
+    match: /already been recorded under a different order/i,
+    message: "Something went wrong with that payment. Please contact the office.",
+  },
+  { match: /order id, payment id and signature/i, message: "Something went wrong with that payment. Please try again." },
+  { match: /payment order not found/i, message: "We couldn't find that payment order. Please start again." },
+  { match: /already been consumed/i, message: "This payment has already been recorded." },
+  { match: /not authorized to confirm this payment/i, message: "You are not authorized to confirm this payment." },
+  { match: /payment gateway is not configured/i, message: "Online payments are not set up yet. Please pay at the office." },
+  { match: /invalid payment signature/i, message: "We could not verify that payment. Please contact the office." },
 ];
 
 export function describeFeesError(error: DbErrorLike): string {
