@@ -28,6 +28,15 @@ export const reversePaymentSchema = z.object({
   reason: z.string().trim().min(3, "Give a short reason for the reversal").max(300, "Must be at most 300 characters"),
 });
 
+// Online payments (ERP Architecture §9.3, Phase 6). gateway_* fields come
+// straight from Razorpay's checkout callback -- shape-validated here, the
+// actual authorization is the signature check inside record_online_payment().
+export const confirmOnlinePaymentSchema = z.object({
+  gatewayOrderId: z.string().trim().min(1).max(100),
+  gatewayPaymentId: z.string().trim().min(1).max(100),
+  gatewaySignature: z.string().trim().regex(/^[0-9a-f]+$/i, "Invalid signature format").max(200),
+});
+
 export const feeHeadSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(50, "Must be at most 50 characters"),
   name_hi: z

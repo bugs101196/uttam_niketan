@@ -171,6 +171,64 @@ export async function reversePayment(paymentId: string, reason: string) {
   return data;
 }
 
+// ---------------------------------------------------------------------------
+// Online payments (ERP Architecture §9.3, Phase 6). Order creation and
+// signature verification live in lib/payments/razorpay.ts and the
+// record_online_payment() database function respectively -- these two
+// functions are just the data-access glue a parent-portal server action
+// calls, same shape as every other function in this file.
+// ---------------------------------------------------------------------------
+
+/** One invoice, scoped to the signed-in guardian's own linked children via RLS. Null if not theirs (or not found). */
+export async function getOwnInvoiceById(invoiceId: string): Promise<OwnInvoice | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("student_invoices")
+    .select("id, student_id, label, total_amount, status, created_at, due_date, students!inner(full_name)")
+    .eq("id", invoiceId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const [detail] = await attachLines(supabase, [data]);
+  return { ...detail, studentName: data.students.full_name };
+}
+
+/**
+ * Records the Razorpay order this guardian just created against one of
+ * their own invoices. RLS (payment_orders_insert_guardian) rejects this if
+ * the invoice isn't actually theirs -- guardianId is passed through rather
+ * than trusted implicitly, but the policy is what actually enforces it.
+ */
+export async function savePaymentOrder(f: {
+  schoolId: string;
+  invoiceId: string;
+  guardianId: string;
+  amount: number;
+  gatewayOrderId: string;
+}) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("payment_orders").insert({
+    school_id: f.schoolId,
+    invoice_id: f.invoiceId,
+    guardian_id: f.guardianId,
+    amount: f.amount,
+    gateway_order_id: f.gatewayOrderId,
+  });
+  if (error) throw error;
+}
+
+/** Verifies the gateway signature and records the payment -- see the 20261214000100 migration. */
+export async function confirmOnlinePayment(f: { gatewayOrderId: string; gatewayPaymentId: string; gatewaySignature: string }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("record_online_payment", {
+    p_gateway_order_id: f.gatewayOrderId,
+    p_gateway_payment_id: f.gatewayPaymentId,
+    p_gateway_signature: f.gatewaySignature,
+  });
+  if (error) throw error;
+  return data;
+}
+
 /** Inserts a negative-amount fee_payments row plus its own fee_refunds audit row -- see the 20261203000300 migration. */
 export async function recordRefund(invoiceId: string, amount: number, reason: string) {
   const supabase = await createClient();

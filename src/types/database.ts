@@ -1487,6 +1487,55 @@ export type Database = {
           },
         ];
       };
+      payment_orders: {
+        Row: {
+          amount: number;
+          created_at: string;
+          gateway_order_id: string;
+          guardian_id: string;
+          id: string;
+          invoice_id: string;
+          school_id: string;
+          status: Database["public"]["Enums"]["payment_order_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          gateway_order_id: string;
+          guardian_id: string;
+          id?: string;
+          invoice_id: string;
+          school_id: string;
+          status?: Database["public"]["Enums"]["payment_order_status"];
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          gateway_order_id?: string;
+          guardian_id?: string;
+          id?: string;
+          invoice_id?: string;
+          school_id?: string;
+          status?: Database["public"]["Enums"]["payment_order_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_orders_guardian_id_fkey";
+            columns: ["guardian_id"];
+            isOneToOne: false;
+            referencedRelation: "guardians";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_orders_invoice_id_school_id_fkey";
+            columns: ["invoice_id", "school_id"];
+            isOneToOne: false;
+            referencedRelation: "student_invoices";
+            referencedColumns: ["id", "school_id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -2108,6 +2157,32 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      record_online_payment: {
+        Args: { p_gateway_order_id: string; p_gateway_payment_id: string; p_gateway_signature: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          gateway: string | null;
+          gateway_order_id: string | null;
+          gateway_payload: Json | null;
+          gateway_payment_id: string | null;
+          id: string;
+          invoice_id: string;
+          method: Database["public"]["Enums"]["payment_method"];
+          note: string | null;
+          received_by: string | null;
+          recorded_via: string;
+          reversed_payment_id: string | null;
+          school_id: string;
+          status: Database["public"]["Enums"]["payment_status"];
+        };
+        SetofOptions: {
+          from: "*";
+          to: "fee_payments";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       record_refund: {
         Args: { p_amount: number; p_invoice_id: string; p_reason: string };
         Returns: {
@@ -2273,6 +2348,7 @@ export type Database = {
       invoice_status: "unpaid" | "partial" | "paid" | "waived";
       notification_status: "queued" | "processing" | "sent" | "delivered" | "read" | "failed" | "cancelled" | "skipped";
       payment_method: "cash" | "online";
+      payment_order_status: "created" | "consumed";
       payment_status: "completed" | "reversed";
     };
     CompositeTypes: {
@@ -2390,6 +2466,7 @@ export const Constants = {
       invoice_status: ["unpaid", "partial", "paid", "waived"],
       notification_status: ["queued", "processing", "sent", "delivered", "read", "failed", "cancelled", "skipped"],
       payment_method: ["cash", "online"],
+      payment_order_status: ["created", "consumed"],
       payment_status: ["completed", "reversed"],
     },
   },
