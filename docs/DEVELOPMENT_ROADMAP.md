@@ -93,11 +93,11 @@ No new work identified — module is complete per `EXISTING_FEATURES.md`.
 | Automated RLS coverage for Phases 1-3 (duplicate of §7's item) | P2 | None | Medium | See §7 |
 | Branch-protection / review gate on `main`, once a second contributor or higher financial stakes (Phase 6) land | P3 | None | Low | At least one required check (CI) before merge to `main` |
 
-## 13. Notices (admin-editable, if the school wants it)
+## 13. Notices (admin-editable) -- done 2026-12-14
 
 | Task | Priority | Dependencies | Complexity | Acceptance criteria |
 |---|---|---|---|---|
-| Decide whether to convert `src/content/notices.ts` to a database-backed, admin-editable table | P3 | School input | Medium (one new table + admin CRUD screen, same pattern as `fee_heads`) | Decision recorded; if approved, follows the existing admin-managed-config RLS pattern (direct admin writes, public read, same shape as `classes`/`fee_heads`) |
+| ~~Decide whether to convert `src/content/notices.ts` to a database-backed, admin-editable table~~ — **built on branch `feature/notices-cms`**, owner-directed rather than a school change request; `src/content/notices.ts` removed entirely | P3 | School input | Medium (one new table + admin CRUD screen, same pattern as `fee_heads`) | Settings → Notices: create/edit/delete/publish; public site, home-page highlight, and parent portal all read from `published_notices()` (a `SECURITY DEFINER` function, same "no raw anon grant" pattern as `website_theme()`), not the admin-RLS table directly. `tests/db/notices.test.ts` written, unexecuted (no Docker this session) |
 
 ---
 

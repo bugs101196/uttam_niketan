@@ -7,9 +7,10 @@ import { NoticeCard } from "@/components/notice-card";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { albums } from "@/content/gallery";
-import { formatNoticeDate, highlightedNotices, notices } from "@/content/notices";
 import type { Locale } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
+import { formatNoticeDate, highlightedNotices } from "@/lib/notices";
+import { getPublishedNotices } from "@/services/notices";
 
 // Fixed, display-only pairing with home.highlights (same order in both languages).
 const highlightIcons = [BookOpen, Languages, Users];
@@ -18,7 +19,8 @@ export default async function HomePage() {
   const { locale, t } = await getI18n();
   const home = t.home;
   const other: Locale = locale === "hi" ? "en" : "hi";
-  const important = highlightedNotices();
+  const notices = await getPublishedNotices();
+  const important = highlightedNotices(notices);
   const latest = notices.slice(0, 3);
   const photos = albums
     .flatMap((album) => album.photos.map((photo, i) => ({ photo, href: `/gallery/${album.id}/${i + 1}` })))

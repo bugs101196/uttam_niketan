@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { NoticeCard } from "@/components/notice-card";
-import { notices } from "@/content/notices";
 import { requireGuardian } from "@/lib/auth/guardian";
+import { getPublishedNotices } from "@/services/notices";
 
 export const metadata: Metadata = { title: "Notices" };
 
 export default async function ParentNoticesPage() {
   const guardian = await requireGuardian();
   const locale = guardian.preferredLanguage;
+  const notices = await getPublishedNotices();
 
   return (
     <div>

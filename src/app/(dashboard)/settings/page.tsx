@@ -137,6 +137,19 @@ export default async function SettingsPage({
         </span>
       </Link>
 
+      <Link
+        href="/settings/notices"
+        className="flex min-h-16 items-center justify-between rounded-xl border border-border bg-surface p-5 hover:bg-accent-soft"
+      >
+        <span>
+          <span className="block text-lg font-bold">Notices</span>
+          <span className="text-muted">Publish bilingual notices to the public website and parent portal</span>
+        </span>
+        <span aria-hidden className="text-2xl text-brand">
+          →
+        </span>
+      </Link>
+
       <section aria-labelledby="messaging" className="rounded-xl border border-border bg-surface p-5">
         <h2 id="messaging" className="text-lg font-bold">
           WhatsApp absence alerts
