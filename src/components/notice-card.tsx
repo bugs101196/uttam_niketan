@@ -1,6 +1,6 @@
-import type { Notice } from "@/content/notices";
-import { formatNoticeDate } from "@/content/notices";
 import type { Locale } from "@/i18n/config";
+import type { Notice } from "@/lib/notices";
+import { formatNoticeDate } from "@/lib/notices";
 
 // One notice in the visitor's language first, then the other language, so
 // every family can read it whichever language is selected.

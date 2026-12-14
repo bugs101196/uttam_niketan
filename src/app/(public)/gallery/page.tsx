@@ -3,8 +3,8 @@ import Link from "next/link";
 import { contentPageMetadata } from "@/components/layout/content-page";
 import { PlaceholderBanner } from "@/components/layout/placeholder-banner";
 import { albums } from "@/content/gallery";
-import { formatNoticeDate } from "@/content/notices";
 import { getI18n } from "@/i18n/server";
+import { formatNoticeDate } from "@/lib/notices";
 
 export const generateMetadata = () => contentPageMetadata("gallery");
 

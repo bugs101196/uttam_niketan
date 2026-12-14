@@ -1395,6 +1395,67 @@ export type Database = {
           },
         ];
       };
+      notices: {
+        Row: {
+          body_en: string;
+          body_hi: string;
+          created_at: string;
+          created_by: string | null;
+          highlight_until: string | null;
+          id: string;
+          is_published: boolean;
+          notice_date: string;
+          school_id: string;
+          title_en: string;
+          title_hi: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body_en: string;
+          body_hi: string;
+          created_at?: string;
+          created_by?: string | null;
+          highlight_until?: string | null;
+          id?: string;
+          is_published?: boolean;
+          notice_date: string;
+          school_id: string;
+          title_en: string;
+          title_hi: string;
+          updated_at?: string;
+        };
+        Update: {
+          body_en?: string;
+          body_hi?: string;
+          created_at?: string;
+          created_by?: string | null;
+          highlight_until?: string | null;
+          id?: string;
+          is_published?: boolean;
+          notice_date?: string;
+          school_id?: string;
+          title_en?: string;
+          title_hi?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notices_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notices_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       notification_jobs: {
         Row: {
           attempts: number;
@@ -2153,6 +2214,29 @@ export type Database = {
       promote_students: {
         Args: { p_decisions: Json; p_target_year_id: string };
         Returns: Json;
+      };
+      published_notices: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          body_en: string;
+          body_hi: string;
+          created_at: string;
+          created_by: string | null;
+          highlight_until: string | null;
+          id: string;
+          is_published: boolean;
+          notice_date: string;
+          school_id: string;
+          title_en: string;
+          title_hi: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "notices";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       record_cash_payment: {
         Args: { p_amount: number; p_invoice_id: string; p_note: string };
