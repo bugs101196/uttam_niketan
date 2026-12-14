@@ -1999,7 +1999,7 @@ export type Database = {
         };
       };
       create_payment_order: {
-        Args: { p_gateway_order_id: string; p_invoice_id: string };
+        Args: { p_expected_amount: number; p_gateway_order_id: string; p_invoice_id: string };
         Returns: {
           amount: number;
           created_at: string;

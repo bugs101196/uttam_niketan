@@ -195,17 +195,18 @@ export async function getOwnInvoiceById(invoiceId: string): Promise<OwnInvoice |
 
 /**
  * Records the Razorpay order this guardian just created against one of
- * their own invoices. The amount actually stored is recomputed server-side
- * inside create_payment_order() from the invoice's own balance -- never
- * accepted from this function's caller -- see the 20261214000100 migration.
- * Returns the stored amount (in rupees) so the caller can confirm it
- * matches what was actually requested from Razorpay.
+ * their own invoices. expectedAmount is the amount Razorpay's order was
+ * actually told to charge -- create_payment_order() recomputes the balance
+ * itself and rejects (creating no row at all) if it disagrees, so a stale
+ * real Razorpay order can never end up paired with a payment_orders row
+ * for a different amount. See the 20261214000100 migration.
  */
-export async function savePaymentOrder(invoiceId: string, gatewayOrderId: string): Promise<{ amount: number }> {
+export async function savePaymentOrder(invoiceId: string, gatewayOrderId: string, expectedAmount: number): Promise<{ amount: number }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_payment_order", {
     p_invoice_id: invoiceId,
     p_gateway_order_id: gatewayOrderId,
+    p_expected_amount: expectedAmount,
   });
   if (error) throw error;
   return { amount: data.amount };

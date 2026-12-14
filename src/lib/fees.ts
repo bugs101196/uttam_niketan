@@ -30,6 +30,11 @@ const knownMessages: { match: RegExp; message: string }[] = [
   },
   { match: /not authorized to pay this invoice/i, message: "You are not authorized to pay this invoice." },
   { match: /this invoice has no balance due/i, message: "This invoice has no balance due." },
+  { match: /invoice balance changed/i, message: "This invoice changed just now. Please refresh and try again." },
+  {
+    match: /already been recorded under a different order/i,
+    message: "Something went wrong with that payment. Please contact the office.",
+  },
   { match: /order id, payment id and signature/i, message: "Something went wrong with that payment. Please try again." },
   { match: /payment order not found/i, message: "We couldn't find that payment order. Please start again." },
   { match: /already been consumed/i, message: "This payment has already been recorded." },

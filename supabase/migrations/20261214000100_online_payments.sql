@@ -128,16 +128,24 @@ create policy payment_orders_select on public.payment_orders
 
 -- ---------------------------------------------------------------------------
 -- create_payment_order: the only way a payment_orders row comes into
--- existence. Takes the invoice and the Razorpay order id (already created
--- via Razorpay's REST API in app code, with an amount computed from the
--- very same trustworthy RLS-scoped invoice read the caller already has
--- access to) -- but the amount actually STORED is recomputed fresh, here,
--- from the invoice's own live balance, never accepted as a parameter. A
--- guardian cannot create an order record claiming to owe less than their
+-- existence. The amount actually STORED is recomputed fresh, here, from
+-- the invoice's own live balance, never accepted as the source of truth --
+-- a guardian cannot create an order record claiming to owe less than their
 -- invoice actually shows, regardless of what their own client code sends.
+--
+-- p_expected_amount is the amount the Razorpay order (created via REST in
+-- app code, BEFORE this call) was actually told to charge. It is a
+-- consistency check, not a trust boundary: if it disagrees with the
+-- balance this function independently computes -- e.g. a cash payment
+-- landed between the app's invoice read and this call -- no row is
+-- created at all, full stop. Without this check, a stale real Razorpay
+-- order could be left able to pay an amount smaller than whatever balance
+-- a *later*, successful create_payment_order call might compute, and a
+-- payment against that stale order would then credit the invoice for more
+-- than was actually captured.
 -- ---------------------------------------------------------------------------
 
-create function public.create_payment_order(p_invoice_id uuid, p_gateway_order_id text)
+create function public.create_payment_order(p_invoice_id uuid, p_gateway_order_id text, p_expected_amount numeric)
 returns public.payment_orders
 language plpgsql
 security definer
@@ -155,7 +163,7 @@ begin
     raise exception 'Not authorized to pay this invoice' using errcode = '42501';
   end if;
 
-  select * into v_invoice from public.student_invoices where id = p_invoice_id;
+  select * into v_invoice from public.student_invoices where id = p_invoice_id for update;
   if not found then
     raise exception 'Invoice not found' using errcode = 'P0002';
   end if;
@@ -164,6 +172,9 @@ begin
   v_balance := v_invoice.total_amount - v_paid;
   if v_balance <= 0 then
     raise exception 'This invoice has no balance due' using errcode = '55000';
+  end if;
+  if v_balance is distinct from p_expected_amount then
+    raise exception 'Invoice balance changed; please try again' using errcode = '55000';
   end if;
 
   insert into public.payment_orders (school_id, invoice_id, guardian_id, amount, gateway_order_id)
@@ -174,8 +185,8 @@ begin
 end;
 $$;
 
-revoke all on function public.create_payment_order(uuid, text) from public, anon;
-grant execute on function public.create_payment_order(uuid, text) to authenticated;
+revoke all on function public.create_payment_order(uuid, text, numeric) from public, anon;
+grant execute on function public.create_payment_order(uuid, text, numeric) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- record_online_payment: the one write path for a verified online payment.
@@ -225,12 +236,26 @@ begin
     raise exception 'Not authorized to confirm this payment' using errcode = '42501';
   end if;
 
-  -- Idempotent: a payment already recorded for this gateway_payment_id is
-  -- returned as-is, never re-inserted or re-verified -- but only now that
-  -- the caller is confirmed to be authorized for this specific order.
-  select * into v_existing from public.fee_payments where gateway_payment_id = p_gateway_payment_id;
+  -- Idempotent: a payment already recorded for this exact order+payment
+  -- pair is returned as-is, never re-inserted or re-verified. Scoped to
+  -- BOTH ids, not gateway_payment_id alone -- otherwise an authorized
+  -- caller for their OWN order (any order, even a trivial one) could
+  -- supply a different family's gateway_payment_id and have it returned
+  -- here without ever passing a signature check, an IDOR regardless of
+  -- how guessable that id is. gateway_payment_id is unique across
+  -- fee_payments (20261120000200_fees.sql), so finding one for this exact
+  -- order_id is equivalent to finding one for this payment_id at all.
+  select * into v_existing from public.fee_payments
+  where gateway_payment_id = p_gateway_payment_id and gateway_order_id = p_gateway_order_id;
   if found then
     return v_existing;
+  end if;
+  if exists (select 1 from public.fee_payments where gateway_payment_id = p_gateway_payment_id) then
+    -- Already recorded, but under a different order -- should be
+    -- impossible if Razorpay payment ids are only ever used once, but
+    -- fail loudly rather than silently proceeding to a duplicate-key
+    -- error with a less clear message.
+    raise exception 'This payment has already been recorded under a different order' using errcode = '55000';
   end if;
 
   if v_order.status <> 'created' then

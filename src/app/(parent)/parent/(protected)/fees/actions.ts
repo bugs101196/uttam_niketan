@@ -46,18 +46,14 @@ export async function startOnlinePaymentAction(invoiceId: string): Promise<Start
   }
 
   try {
-    const saved = await savePaymentOrder(invoice.id, order.id);
-    // The amount Razorpay was told to charge and the amount
-    // create_payment_order() independently recomputed from the invoice
-    // should always agree -- a mismatch means the invoice changed between
-    // the two reads (e.g. a cash payment landed in between). Safer to stop
-    // than let a parent pay an amount that no longer matches the invoice.
-    if (Math.round(saved.amount * 100) !== amountPaise) {
-      console.error("startOnlinePaymentAction: order/invoice amount mismatch", saved.amount, amountPaise);
-      return { ok: false, message: "This invoice changed just now. Please refresh and try again." };
-    }
+    // create_payment_order() independently recomputes the invoice's
+    // balance and rejects -- creating no row at all -- if it disagrees
+    // with invoice.balance (e.g. a cash payment landed between the read
+    // above and this call). No separate mismatch check needed here: the
+    // database is the one place this is actually enforced atomically.
+    await savePaymentOrder(invoice.id, order.id, invoice.balance);
   } catch (error) {
-    console.error("startOnlinePaymentAction: saving order failed", error);
+    console.error("startOnlinePaymentAction: saving order failed", (error as { code?: string }).code);
     return { ok: false, message: describeFeesError(error as { code?: string; message?: string }) };
   }
 
