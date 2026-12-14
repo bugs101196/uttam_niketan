@@ -1998,6 +1998,25 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      create_payment_order: {
+        Args: { p_gateway_order_id: string; p_invoice_id: string };
+        Returns: {
+          amount: number;
+          created_at: string;
+          gateway_order_id: string;
+          guardian_id: string;
+          id: string;
+          invoice_id: string;
+          school_id: string;
+          status: Database["public"]["Enums"]["payment_order_status"];
+        };
+        SetofOptions: {
+          from: "*";
+          to: "payment_orders";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       get_report_card: { Args: { p_exam_id: string; p_student_id: string }; Returns: Json };
       lock_attendance_session: {
         Args: { p_session_id: string };

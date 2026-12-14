@@ -28,6 +28,8 @@ const knownMessages: { match: RegExp; message: string }[] = [
     match: /paid total negative/i,
     message: "This payment can't be reversed because a refund has already been recorded against this invoice.",
   },
+  { match: /not authorized to pay this invoice/i, message: "You are not authorized to pay this invoice." },
+  { match: /this invoice has no balance due/i, message: "This invoice has no balance due." },
   { match: /order id, payment id and signature/i, message: "Something went wrong with that payment. Please try again." },
   { match: /payment order not found/i, message: "We couldn't find that payment order. Please start again." },
   { match: /already been consumed/i, message: "This payment has already been recorded." },

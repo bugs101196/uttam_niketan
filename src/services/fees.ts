@@ -195,26 +195,20 @@ export async function getOwnInvoiceById(invoiceId: string): Promise<OwnInvoice |
 
 /**
  * Records the Razorpay order this guardian just created against one of
- * their own invoices. RLS (payment_orders_insert_guardian) rejects this if
- * the invoice isn't actually theirs -- guardianId is passed through rather
- * than trusted implicitly, but the policy is what actually enforces it.
+ * their own invoices. The amount actually stored is recomputed server-side
+ * inside create_payment_order() from the invoice's own balance -- never
+ * accepted from this function's caller -- see the 20261214000100 migration.
+ * Returns the stored amount (in rupees) so the caller can confirm it
+ * matches what was actually requested from Razorpay.
  */
-export async function savePaymentOrder(f: {
-  schoolId: string;
-  invoiceId: string;
-  guardianId: string;
-  amount: number;
-  gatewayOrderId: string;
-}) {
+export async function savePaymentOrder(invoiceId: string, gatewayOrderId: string): Promise<{ amount: number }> {
   const supabase = await createClient();
-  const { error } = await supabase.from("payment_orders").insert({
-    school_id: f.schoolId,
-    invoice_id: f.invoiceId,
-    guardian_id: f.guardianId,
-    amount: f.amount,
-    gateway_order_id: f.gatewayOrderId,
+  const { data, error } = await supabase.rpc("create_payment_order", {
+    p_invoice_id: invoiceId,
+    p_gateway_order_id: gatewayOrderId,
   });
   if (error) throw error;
+  return { amount: data.amount };
 }
 
 /** Verifies the gateway signature and records the payment -- see the 20261214000100 migration. */

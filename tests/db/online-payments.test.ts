@@ -25,56 +25,90 @@ async function createInvoiceDirect(tx: Tx, f: { schoolId: string; studentId: str
   return row.id;
 }
 
-async function createOrder(
-  tx: Tx,
-  f: { schoolId: string; invoiceId: string; guardianId: string },
-  amount = 1000,
-  gatewayOrderId = `order_${randomUUID()}`,
-) {
-  await tx.query(
-    "system",
-    `insert into public.payment_orders (school_id, invoice_id, guardian_id, amount, gateway_order_id)
-     values ($1, $2, $3, $4, $5)`,
-    [f.schoolId, f.invoiceId, f.guardianId, amount, gatewayOrderId],
-  );
-  return gatewayOrderId;
-}
-
 function sign(orderId: string, paymentId: string, secret = SECRET) {
   return createHmac("sha256", secret).update(`${orderId}|${paymentId}`).digest("hex");
 }
 
-describe("online payments: payment_orders + record_online_payment", () => {
-  it("lets a guardian create a payment order for their own child's invoice, but not someone else's", () =>
+describe("online payments: create_payment_order", () => {
+  it("creates an order with the amount computed from the invoice's own balance, ignoring any client-supplied amount", () =>
     withTx(async (tx) => {
       const f = await createSchool(tx);
-      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] });
+      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] }, 1500);
       const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
-      const otherGuardian = await createGuardian(tx, f.schoolId, [f.students1B[0]]);
 
-      await tx.query(
+      const [order] = await tx.query<{ amount: string; status: string }>(
         guardian,
-        `insert into public.payment_orders (school_id, invoice_id, guardian_id, amount, gateway_order_id)
-         values ($1, $2, $3, 1000, $4)`,
-        [f.schoolId, invoiceId, guardian, `order_${randomUUID()}`],
+        "select * from public.create_payment_order($1, $2)",
+        [invoiceId, `order_${randomUUID()}`],
+      );
+      expect(order.amount).toBe("1500.00");
+      expect(order.status).toBe("created");
+    }));
+
+  it("computes the remaining balance, not the full invoice total, once a partial payment exists", () =>
+    withTx(async (tx) => {
+      const f = await createSchool(tx);
+      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] }, 1500);
+      const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
+      await tx.query(
+        "system",
+        `insert into public.fee_payments (school_id, invoice_id, amount, method, received_by, recorded_via)
+         values ($1, $2, 500, 'cash', $3, $3)`,
+        [f.schoolId, invoiceId, f.adminId],
       );
 
-      const err = await tx.fails(
-        otherGuardian,
-        `insert into public.payment_orders (school_id, invoice_id, guardian_id, amount, gateway_order_id)
-         values ($1, $2, $3, 1000, $4)`,
-        [f.schoolId, invoiceId, otherGuardian, `order_${randomUUID()}`],
-      );
+      const [order] = await tx.query<{ amount: string }>(guardian, "select * from public.create_payment_order($1, $2)", [
+        invoiceId,
+        `order_${randomUUID()}`,
+      ]);
+      expect(order.amount).toBe("1000.00");
+    }));
+
+  it("refuses to create an order for an invoice that isn't the guardian's own child's", () =>
+    withTx(async (tx) => {
+      const f = await createSchool(tx);
+      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1B[0] });
+      const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]); // a different child
+
+      const err = await tx.fails(guardian, "select * from public.create_payment_order($1, $2)", [
+        invoiceId,
+        `order_${randomUUID()}`,
+      ]);
       expect(err.code).toBe("42501");
     }));
 
+  it("refuses to create an order for an already fully-paid invoice", () =>
+    withTx(async (tx) => {
+      const f = await createSchool(tx);
+      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] }, 1000);
+      const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
+      await tx.query(
+        "system",
+        `insert into public.fee_payments (school_id, invoice_id, amount, method, received_by, recorded_via)
+         values ($1, $2, 1000, 'cash', $3, $3)`,
+        [f.schoolId, invoiceId, f.adminId],
+      );
+
+      const err = await tx.fails(guardian, "select * from public.create_payment_order($1, $2)", [
+        invoiceId,
+        `order_${randomUUID()}`,
+      ]);
+      expect(err.code).toBe("55000");
+    }));
+});
+
+describe("online payments: record_online_payment", () => {
   it("records a payment when the signature is valid, and marks the order consumed", () =>
     withTx(async (tx) => {
       const f = await createSchool(tx);
       await seedSecret(tx);
-      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] });
+      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] }, 1000);
       const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
-      const orderId = await createOrder(tx, { ...f, invoiceId, guardianId: guardian });
+      const [{ gateway_order_id: orderId }] = await tx.query<{ gateway_order_id: string }>(
+        guardian,
+        "select * from public.create_payment_order($1, $2)",
+        [invoiceId, `order_${randomUUID()}`],
+      );
       const paymentId = `pay_${randomUUID()}`;
 
       const [payment] = await tx.query<{ amount: string; method: string; status: string }>(
@@ -107,7 +141,11 @@ describe("online payments: payment_orders + record_online_payment", () => {
       await seedSecret(tx);
       const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] });
       const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
-      const orderId = await createOrder(tx, { ...f, invoiceId, guardianId: guardian });
+      const [{ gateway_order_id: orderId }] = await tx.query<{ gateway_order_id: string }>(
+        guardian,
+        "select * from public.create_payment_order($1, $2)",
+        [invoiceId, `order_${randomUUID()}`],
+      );
 
       const err = await tx.fails(guardian, "select * from public.record_online_payment($1, $2, $3)", [
         orderId,
@@ -123,7 +161,11 @@ describe("online payments: payment_orders + record_online_payment", () => {
       await seedSecret(tx);
       const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] });
       const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
-      const orderId = await createOrder(tx, { ...f, invoiceId, guardianId: guardian });
+      const [{ gateway_order_id: orderId }] = await tx.query<{ gateway_order_id: string }>(
+        guardian,
+        "select * from public.create_payment_order($1, $2)",
+        [invoiceId, `order_${randomUUID()}`],
+      );
       const paymentId = `pay_${randomUUID()}`;
       const signature = sign(orderId, paymentId);
 
@@ -147,13 +189,45 @@ describe("online payments: payment_orders + record_online_payment", () => {
       expect(count).toBe("1");
     }));
 
+  it("does not let an unrelated guardian read back a payment via the idempotent shortcut, even knowing its gateway_payment_id", () =>
+    withTx(async (tx) => {
+      const f = await createSchool(tx);
+      await seedSecret(tx);
+      const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] });
+      const owner = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
+      const stranger = await createGuardian(tx, f.schoolId, [f.students1B[0]]);
+      const [{ gateway_order_id: orderId }] = await tx.query<{ gateway_order_id: string }>(
+        owner,
+        "select * from public.create_payment_order($1, $2)",
+        [invoiceId, `order_${randomUUID()}`],
+      );
+      const paymentId = `pay_${randomUUID()}`;
+      await tx.query(owner, "select * from public.record_online_payment($1, $2, $3)", [orderId, paymentId, sign(orderId, paymentId)]);
+
+      // The stranger doesn't know -- and can't produce -- a valid signature
+      // for this order, but even if they somehow learned the payment id and
+      // guessed/leaked a signature, the ownership check (now run before the
+      // idempotent-return shortcut) must still reject them rather than
+      // handing back the owner's payment details.
+      const err = await tx.fails(stranger, "select * from public.record_online_payment($1, $2, $3)", [
+        orderId,
+        paymentId,
+        "0".repeat(64),
+      ]);
+      expect(err.code).toBe("42501");
+    }));
+
   it("lets the webhook (service_role, no auth.uid()) confirm a payment it did not initiate as a guardian", () =>
     withTx(async (tx) => {
       const f = await createSchool(tx);
       await seedSecret(tx);
       const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] });
       const guardian = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
-      const orderId = await createOrder(tx, { ...f, invoiceId, guardianId: guardian });
+      const [{ gateway_order_id: orderId }] = await tx.query<{ gateway_order_id: string }>(
+        guardian,
+        "select * from public.create_payment_order($1, $2)",
+        [invoiceId, `order_${randomUUID()}`],
+      );
       const paymentId = `pay_${randomUUID()}`;
 
       const [payment] = await tx.query<{ status: string }>("service", "select * from public.record_online_payment($1, $2, $3)", [
@@ -171,7 +245,11 @@ describe("online payments: payment_orders + record_online_payment", () => {
       const invoiceId = await createInvoiceDirect(tx, { ...f, studentId: f.students1A[0] });
       const owner = await createGuardian(tx, f.schoolId, [f.students1A[0]]);
       const stranger = await createGuardian(tx, f.schoolId, [f.students1B[0]]);
-      const orderId = await createOrder(tx, { ...f, invoiceId, guardianId: owner });
+      const [{ gateway_order_id: orderId }] = await tx.query<{ gateway_order_id: string }>(
+        owner,
+        "select * from public.create_payment_order($1, $2)",
+        [invoiceId, `order_${randomUUID()}`],
+      );
       const paymentId = `pay_${randomUUID()}`;
 
       // The stranger cannot produce a valid signature without the secret --
